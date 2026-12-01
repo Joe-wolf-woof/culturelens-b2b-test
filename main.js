@@ -10,25 +10,35 @@ import { extendedTranslate, getApiKey, setApiKey, hasApiKey, MOCK_RESULT } from 
 const $ = (id) => document.getElementById(id);
 const video = $('camera');
 let stream = null;
+// 写真カード（D5）のカメラ状態：off / starting / on / denied / failed
+let cameraState = 'off';
 
 /* ---------- カメラ ---------- */
 async function startCamera() {
+  cameraState = 'starting';
+  renderPhotoCard();
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false,
     });
     video.srcObject = stream;
-    $('status-chip').textContent = 'カメラ起動中（背面）';
+    $('status-chip').textContent = tr('status_camera_on');
     $('btn-record').disabled = false;
     $('btn-translate').disabled = false;
     $('btn-shutter').disabled = false;
     applyResultVisibility();
     startQrScan();
+    cameraState = 'on';
   } catch (e) {
-    $('status-chip').textContent = 'カメラを起動できませんでした: ' + e.message;
+    // 生のエラー文は利用者に見せず、開発用にコンソールへ残す（原因と直し方は写真カードのキャプション）
+    console.warn('camera start failed:', e && e.name, e && e.message);
+    $('status-chip').textContent = tr('status_camera_failed');
+    // 原因で案内を分ける（許可が無い／それ以外）。写真カードのキャプションに出す
+    cameraState = (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) ? 'denied' : 'failed';
   }
   updateCameraButton();
+  renderPhotoCard();
 }
 
 /* ---------- カメラ ON/OFF トグル ----------
@@ -44,8 +54,10 @@ function stopCamera() {
   $('btn-record').disabled = true;
   $('btn-translate').disabled = true;
   $('btn-shutter').disabled = true;
-  $('status-chip').textContent = 'カメラ停止中';
+  $('status-chip').textContent = tr('status_camera_off');
+  cameraState = 'off';
   updateCameraButton();
+  renderPhotoCard();
 }
 function toggleCamera() {
   if (stream) stopCamera();
@@ -630,6 +642,11 @@ let resultLang = (window.CultureLensI18n
   ? window.CultureLensI18n.normalizeLang(sessionLang || localStorage.getItem('etw_result_lang'))
   : null) || 'en';
 const I18n = window.CultureLensI18n || null;
+// html の lang を表示言語に合わせる（漢字の字形を言語ごとに正しく出すため。DESIGN.md 3）。
+// 初期表示もここで合わせる。zh は簡体字（zh-Hans）
+const DOC_LANG = { en: 'en', ja: 'ja', zh: 'zh-Hans', ko: 'ko' };
+function applyDocLang() { document.documentElement.lang = DOC_LANG[resultLang] || 'en'; }
+applyDocLang();
 // B2B表示面の文面を現在の表示言語で引く（文面の正本は i18n.js）
 const tr = (key) => (I18n ? I18n.t(resultLang, key) : key);
 
@@ -830,8 +847,65 @@ function renderPractical(spot) {
   body.innerHTML = lines.map((t) => '<p>' + escapeHtml(t) + '</p>').join('');
   box.classList.remove('hidden');
 }
+// スポット表示画面のレイアウト切替（UI刷新 2026-12、DESIGN.md 5.1）。
+// 写真カード化・字幕の移設などの見た目は CSS（body.spot-view）側で行う
+function setSpotView(on) {
+  document.body.classList.toggle('spot-view', !!on);
+}
+// 品名末尾の半角括弧（英語名の説明書き。例 "Tendon (tempura rice bowl)"）を品名から外し、
+// 注記行に回す（DESIGN.md 5.1）。全角括弧（中国語などの品名）はそのまま品名として扱う
+function splitTitleGloss(title) {
+  const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(title || '');
+  return m ? { name: m[1], gloss: m[2] } : { name: title || '', gloss: null };
+}
+// 品名・価格カード（DESIGN.md 5.1）。登録スポットの構造化データだけから作る。
+// 価格・アレルゲン・嗜好対応は renderPractical と同じデータを、置き場所だけ変えて出す
+function renderDishCard(spot, defLang) {
+  const card = $('dish-card');
+  const c = (spot && spot.content) || {};
+  const disp = I18n ? I18n.pickContent(c, resultLang, defLang) : null;
+  if (!disp || !disp.block) { card.classList.add('hidden'); return; }
+  // 原名は日本語の品名。表示言語の品名と同じになるとき（日本語表示）は出さない
+  const orig = c.ja && c.ja.title;
+  $('dish-orig').textContent = (orig && disp.lang !== 'ja') ? orig : '';
+  const tg = splitTitleGloss(disp.block.title || spot.spot_id);
+  $('dish-name').textContent = tg.name;
+  const pr = (spot && spot.practical) || {};
+  const price = $('dish-price');
+  price.innerHTML = '';
+  if (pr.price && typeof pr.price.amount === 'number') {
+    price.textContent = '¥' + pr.price.amount.toLocaleString('ja-JP');
+    if (pr.price.tax_included) {
+      const s = document.createElement('small');
+      s.textContent = ' ' + tr('tax_included');
+      price.appendChild(s);
+    }
+  }
+  const notes = [];
+  if (tg.gloss) notes.push(tg.gloss);
+  const notePick = I18n && pr.price ? I18n.pickContent(pr.price.note, resultLang, null) : null;
+  if (notePick) notes.push(notePick.block);
+  const portionPick = I18n ? I18n.pickContent(pr.portion_note, resultLang, null) : null;
+  if (portionPick) notes.push(portionPick.block);
+  $('dish-note').innerHTML = notes.map((t) => '<span>' + escapeHtml(t) + '</span>').join('');
+  const tags = [];
+  if (Array.isArray(pr.allergens) && pr.allergens.length) {
+    tags.push('<span>' + escapeHtml(tr('allergens_label')) + '</span>');
+    pr.allergens.forEach((code) => tags.push('<span class="chip-allergen">' + escapeHtml(I18n ? I18n.allergenLabel(code, resultLang) : code) + '</span>'));
+  }
+  if (pr.dietary) {
+    if (pr.dietary.vegetarian) tags.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_vegetarian')) + '</span>');
+    if (pr.dietary.vegan) tags.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_vegan')) + '</span>');
+    if (pr.dietary.halal && pr.dietary.halal !== 'not_available') tags.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_halal') + ': ' + pr.dietary.halal) + '</span>');
+  }
+  $('dish-tags').innerHTML = tags.join('');
+  card.classList.remove('hidden');
+}
 function displaySpot(spot, pack, route) {
+  const prevSpotId = currentSpot && currentSpot.spot_id;
   currentSpot = spot;
+  markCurrentSpotRow();
+  if (pack || currentPack) renderFacilityInfo(pack || currentPack);
   if (route) lastSpotRoute = route;
   hideAiFailureGuidance(); // スポットが替わったら、前のAI失敗案内は引き継がない
   const P = window.CultureLensPacks;
@@ -845,19 +919,24 @@ function displaySpot(spot, pack, route) {
   if (d.kind === 'preview') {
     renderRegisteredResult(P.contentToResult(d.content, spot));
     renderPractical(spot);
+    renderDishCard(spot, defLang);
     $('status-chip').textContent = tr('status_preview');
   } else if (d.kind === 'registered' || d.kind === 'registered-fallback-lang') {
     renderRegisteredResult(P.contentToResult(d.content, spot));
     renderPractical(spot);
+    renderDishCard(spot, defLang);
     $('status-chip').textContent = tr(d.kind === 'registered-fallback-lang' ? 'status_fallback_lang' : 'status_registered');
   } else if (d.kind === 'guidance') {
+    setSpotView(false);
     if (d.status === 'retired') showSpotGuidance(tr('guidance_retired_title'), tr('guidance_retired_text'));
     else showSpotGuidance(tr('guidance_suspended_title'), tr('guidance_suspended_text'));
     $('status-chip').textContent = tr('status_guidance');
   } else if (d.kind === 'not-found') {
+    setSpotView(false);
     showSpotGuidance(tr('guidance_not_found_title'), tr('guidance_not_published_text'));
     $('status-chip').textContent = tr('status_not_published');
   } else {
+    setSpotView(false);
     $('status-chip').textContent = tr('status_not_registered_ai_hint');
   }
   // 計測（3-3）: 表示が確定したので spot_view を送る。プレビュー表示は
@@ -865,23 +944,198 @@ function displaySpot(spot, pack, route) {
   // 言語切替での再表示も、その都度「見られた」事実として数える（設計 §2）
   trackSpotView(spot, d, lastSpotRoute);
   updateReportButton();
+  renderPhotoCard();
+  // 動き（DESIGN.md 4.1）: 別の品目に切り替えたときだけ。初回表示・言語切替では動かさない
+  if (prevSpotId && spot && prevSpotId !== spot.spot_id) playSpotSwitchMotion();
+}
+// 動き（DESIGN.md 4.1、CSS :root の --ease-out / --dur-* を使う）。
+// 動きを減らす設定では移動と拡大縮小をやめ、透明度だけ残す
+const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function motionToken(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+function motionMs(name, fallback) { return parseFloat(motionToken(name, fallback)) || parseFloat(fallback); }
+// 主役＝スポット切替: 品名価格カードの中身が一緒に透明＋8px 下から入る（枠は動かさない）。
+// 途中で再び切り替えたら、動いている途中のものを止めて始め直す
+function playSpotSwitchMotion() {
+  const reduce = prefersReducedMotion();
+  const timing = { duration: motionMs('--dur-swap', '220ms'), easing: motionToken('--ease-out', 'ease-out'), fill: 'backwards' };
+  const enter = reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }];
+  const parts = Array.from($('dish-card').children);
+  if ($('photo-card').dataset.state === 'photo') parts.push($('spot-photo'));
+  parts.forEach((el) => {
+    if (!el.animate) return;
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(el.id === 'spot-photo' ? [{ opacity: 0 }, { opacity: 1 }] : enter, timing);
+  });
+  // 品名価格カードが画面外のときだけ、見える位置までスクロールする
+  const r = $('dish-card').getBoundingClientRect();
+  // スティッキーヘッダー（トップバー）の下に 12px 空けて止める
+  const bar = document.querySelector('.topbar');
+  const barH = bar ? bar.getBoundingClientRect().height : 0;
+  if (r.top < barH || r.bottom > window.innerHeight) {
+    const top = $('photo-card').getBoundingClientRect().top + window.scrollY - barH - 12;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+  }
+}
+// 言語メニュー（ドロップダウン）: 言語ボタンの側（右上）を起点に開く。閉じるのは即時
+function playMenuOpenMotion(menu) {
+  if (!menu.animate) return;
+  const reduce = prefersReducedMotion();
+  menu.getAnimations().forEach((a) => a.cancel());
+  menu.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'none' }],
+    { duration: motionMs('--dur-menu', '200ms'), easing: motionToken('--ease-out', 'ease-out') });
+}
+// 写真カード（UI刷新 2026-12 D5、DESIGN.md 5.1）: 写真部の中身とキャプション行を状態で切り替える。
+// 状態は 空（none）／読込（starting）／エラー（denied・failed）／成功（camera・photo）
+const PHOTO_CAPTION_KEYS = {
+  none: 'photo_caption_none', starting: 'photo_caption_starting', denied: 'photo_caption_denied',
+  failed: 'photo_caption_failed', camera: 'photo_caption_camera', photo: 'photo_caption_shop',
+};
+function renderPhotoCard() {
+  const card = $('photo-card');
+  if (!card) return;
+  const img = currentSpot && currentSpot.media && typeof currentSpot.media.image === 'string' ? currentSpot.media.image : null;
+  let state;
+  if (stream) state = 'camera';
+  else if (cameraState === 'starting' || cameraState === 'denied' || cameraState === 'failed') state = cameraState;
+  else if (img) state = 'photo';
+  else state = 'none';
+  card.dataset.state = state;
+  const ph = $('spot-photo');
+  if (img && ph.getAttribute('src') !== img) ph.src = img;
+  if (!img) ph.removeAttribute('src');
+  $('photo-caption-text').textContent = tr(PHOTO_CAPTION_KEYS[state]);
+  const verified = !!(currentSpot && currentSpot.supervision && currentSpot.supervision.supervised);
+  $('photo-badge').textContent = verified ? tr('photo_badge_verified') : '';
+  $('photo-badge').classList.toggle('hidden', !verified);
+  $('btn-photo-cta').textContent = '📷 ' + tr('photo_cta_camera');
+  $('btn-photo-cta').classList.remove('hidden');
+  $('btn-toggle-result').setAttribute('aria-label', tr('photo_toggle_label'));
+}
+$('btn-photo-cta').addEventListener('click', () => { if (!stream) startCamera(); });
+// 施設パネル（UI刷新 2026-12 D4、DESIGN.md 5.1）: 店名（原名＝日本語名）を大きく、
+// 表示言語の店名と括弧内の説明を小さく、その下にエリア・対応言語・確認日の行。
+// 言語切替（setResultLang → showFacilityPanel）とスポット切替（displaySpot）の両方から呼ぶ
+function stripTrailingParen(text) {
+  const m = /^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/.exec(text || '');
+  return m ? { name: m[1], gloss: m[2] } : { name: text || '', gloss: null };
+}
+function renderFacilityInfo(pack) {
+  if (!pack) return;
+  const fac = pack.facility || {};
+  const name = fac.name || {};
+  const namePick = I18n ? I18n.pickContent(name, resultLang, fac.default_lang || null) : null;
+  const dispName = stripTrailingParen((namePick && namePick.block) || pick(name.en, name.ja) || pack.facility_id);
+  const nameEl = $('facility-name');
+  if (name.ja) {
+    nameEl.lang = 'ja';
+    nameEl.textContent = stripTrailingParen(name.ja).name;
+  } else {
+    nameEl.removeAttribute('lang');
+    nameEl.textContent = dispName.name;
+  }
+  const sub = [];
+  if (name.ja && namePick && namePick.lang !== 'ja') sub.push(dispName.name);
+  if (dispName.gloss) sub.push(dispName.gloss);
+  $('facility-sub').innerHTML = sub.map((t) => '<span>' + escapeHtml(t) + '</span>').join('');
+  const rows = [];
+  const areaKey = fac.area ? 'area_' + fac.area : null;
+  if (areaKey && I18n && I18n.STRINGS[areaKey]) rows.push([tr('facility_area_label'), escapeHtml(tr(areaKey))]);
+  const langs = Array.isArray(fac.supported_langs) ? fac.supported_langs : [];
+  if (langs.length && I18n) {
+    rows.push([tr('facility_langs_label'), langs.map((l) => '<span lang="' + (DOC_LANG[l] || l) + '">'
+      + escapeHtml(I18n.LANG_LABELS[l] || l) + '</span>').join('')]);
+  }
+  const confirmed = facilityConfirmedDate(pack);
+  if (confirmed) rows.push([tr('facility_confirmed_label'), escapeHtml(confirmed)]);
+  $('facility-fields').innerHTML = rows.map((r) => '<div><dt>' + escapeHtml(r[0]) + '</dt><dd>' + r[1] + '</dd></div>').join('');
+}
+// 情報の確認日: 表示中スポットの確認日。未選択時は公開スポットのうち最新の日付
+function facilityConfirmedDate(pack) {
+  const dateOf = (sp) => (sp && ((sp.practical && sp.practical.last_confirmed_at)
+    || (sp.supervision && sp.supervision.last_confirmed_at))) || null;
+  if (currentSpot && dateOf(currentSpot)) return dateOf(currentSpot);
+  const dates = (pack.spots || []).filter((sp) => sp.status === 'published').map(dateOf).filter(Boolean).sort();
+  return dates.length ? dates[dates.length - 1] : null;
+}
+// スポットリストの1行（UI刷新 2026-12、DESIGN.md 5.1）: サムネイル・品名（表示言語）・原名・価格。
+// 中身は登録スポットの構造化データだけから作る
+function buildSpotRow(sp, pack, defLang) {
+  const c = sp.content || {};
+  const blockPick = I18n ? I18n.pickContent(c, resultLang, defLang) : null;
+  const title = (blockPick && blockPick.block && blockPick.block.title) || sp.spot_id;
+  const orig = c.ja && c.ja.title;
+  const btn = document.createElement('button');
+  btn.className = 'spot-row';
+  btn.dataset.spotId = sp.spot_id;
+  const thumb = document.createElement('span');
+  thumb.className = 'spot-thumb';
+  const img = sp.media && typeof sp.media.image === 'string' ? sp.media.image : null;
+  if (img) {
+    const im = document.createElement('img');
+    im.src = img; im.alt = ''; im.loading = 'lazy';
+    thumb.appendChild(im);
+  } else {
+    thumb.textContent = orig ? Array.from(orig)[0] : '';
+  }
+  thumb.setAttribute('aria-hidden', 'true');
+  thumb.lang = 'ja';
+  const text = document.createElement('span');
+  text.className = 'spot-text';
+  const name = document.createElement('span');
+  name.className = 'spot-name';
+  const tg = splitTitleGloss(title);
+  name.textContent = tg.name + (sp.status === 'draft' ? ' ' + tr('preview_panel_draft') : '');
+  const sub = document.createElement('span');
+  sub.className = 'spot-sub';
+  // 原名は日本語なので lang="ja"（表示言語が zh でも日本語の字形で出す）
+  const subParts = [];
+  if (orig && blockPick && blockPick.lang !== 'ja') subParts.push('<span lang="ja">' + escapeHtml(orig) + '</span>');
+  if (tg.gloss) subParts.push('<span>' + escapeHtml(tg.gloss) + '</span>');
+  sub.innerHTML = subParts.join('');
+  const cur = document.createElement('span');
+  cur.className = 'spot-current';
+  cur.textContent = tr('spot_list_current');
+  text.append(name, sub, cur);
+  btn.append(thumb, text);
+  const pr = sp.practical && sp.practical.price;
+  if (pr && typeof pr.amount === 'number') {
+    const price = document.createElement('span');
+    price.className = 'spot-price';
+    price.textContent = '¥' + pr.amount.toLocaleString('ja-JP');
+    btn.appendChild(price);
+  }
+  btn.addEventListener('click', () => displaySpot(sp, pack, 'facility-list'));
+  return btn;
+}
+// 表示中の品目をリスト上で明示する（金枠＋「表示中」は CSS が aria-current で出す）
+function markCurrentSpotRow() {
+  const id = currentSpot && currentSpot.spot_id;
+  document.querySelectorAll('#facility-spots .spot-row').forEach((b) => {
+    if (id && b.dataset.spotId === id) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  });
 }
 function showFacilityPanel(pack, opts) {
   if (!pack) return;
   const name = (pack.facility && pack.facility.name) || {};
-  const namePick = I18n ? I18n.pickContent(name, resultLang, (pack.facility && pack.facility.default_lang) || null) : null;
-  $('facility-name').textContent = (namePick && namePick.block) || pick(name.en, name.ja) || pack.facility_id;
+  setFacilityLoadState('ready');
+  renderFacilityInfo(pack);
+  $('spot-list-title').textContent = tr('spot_list_title');
   const box = $('facility-spots');
   box.innerHTML = '';
-  (pack.spots || []).filter((sp) => sp.status === 'published' || (previewAuthorized && sp.status === 'draft')).forEach((sp) => {
-    const btn = document.createElement('button');
-    const c = sp.content || {};
-    const blockPick = I18n ? I18n.pickContent(c, resultLang, (pack.facility && pack.facility.default_lang) || null) : null;
-    btn.textContent = ((blockPick && blockPick.block && blockPick.block.title) || sp.spot_id)
-      + (sp.status === 'draft' ? ' ' + tr('preview_panel_draft') : '');
-    btn.addEventListener('click', () => displaySpot(sp, pack, 'facility-list'));
-    box.appendChild(btn);
+  const defLang = (pack.facility && pack.facility.default_lang) || null;
+  const visibleSpots = (pack.spots || []).filter((sp) => sp.status === 'published' || (previewAuthorized && sp.status === 'draft'));
+  visibleSpots.forEach((sp) => {
+    box.appendChild(buildSpotRow(sp, pack, defLang));
   });
+  // 空状態（D6）: 公開スポットが無いときは、AI 翻訳へ進む道を示す
+  $('spot-list-empty').textContent = tr('spot_list_empty');
+  $('spot-list-empty').classList.toggle('hidden', visibleSpots.length > 0);
+  markCurrentSpotRow();
+  $('spot-list').classList.remove('hidden');
   $('facility-panel').classList.remove('hidden');
   // 計測（3-3）: facility_view はパック読み込み直後の初回表示だけを数える。
   // 言語切替での出し直し（setResultLang 経由）では数えない
@@ -897,14 +1151,28 @@ async function openFacilityEntry(P, entry) {
   showFacilityPanel(currentPack, { countView: true });
   $('status-chip').textContent = tr('status_facility_mode');
 }
+// 施設パネルの読込・エラー状態（D6）。成功時（ready）は showFacilityPanel が中身を描く
+let facilityLoadState = 'ready';
+function setFacilityLoadState(state) {
+  facilityLoadState = state;
+  const panel = $('facility-panel');
+  panel.dataset.state = state;
+  $('facility-state').textContent = state === 'loading' ? tr('facility_loading') : state === 'error' ? tr('facility_load_failed') : '';
+  $('btn-facility-retry').textContent = tr('facility_retry');
+  if (state !== 'ready') panel.classList.remove('hidden');
+}
+$('btn-facility-retry').addEventListener('click', () => { initPackContext(); });
 async function initPackContext() {
   if (!facilityContext || !window.CultureLensPacks) return;
   const P = window.CultureLensPacks;
+  // 読込状態を出すのは、施設・スポットの入口（?s= / ?f= / パス）から開いたときだけ
+  if (facilityContext.source !== 'spot' && facilityContext.source !== 'facility') return;
+  setFacilityLoadState('loading');
   try {
     const m = await P.loadManifest({});
     if (facilityContext.source === 'spot') {
       const entry = P.findFacilityForSpot(m.manifest, facilityContext.spotCode);
-      if (!entry) { showSpotGuidance(tr('guidance_not_found_title'), tr('guidance_spot_unregistered_text')); return; }
+      if (!entry) { hideFacilityLoad(); showSpotGuidance(tr('guidance_not_found_title'), tr('guidance_spot_unregistered_text')); return; }
       applyPreviewAuth(entry);
       const loaded = await P.loadFacilityPack({ entry: entry });
       currentPack = loaded.pack;
@@ -912,12 +1180,18 @@ async function initPackContext() {
       displaySpot(P.resolveSpot(currentPack, facilityContext.spotCode), currentPack, 'direct');
     } else if (facilityContext.source === 'facility') {
       const entry = P.findFacilityEntry(m.manifest, facilityContext.facilityId);
-      if (!entry) { showSpotGuidance(tr('guidance_facility_not_found_title'), tr('guidance_facility_unregistered_text')); return; }
+      if (!entry) { hideFacilityLoad(); showSpotGuidance(tr('guidance_facility_not_found_title'), tr('guidance_facility_unregistered_text')); return; }
       await openFacilityEntry(P, entry);
     }
   } catch (e) {
     $('status-chip').textContent = tr('status_pack_load_failed');
+    setFacilityLoadState('error');
   }
+}
+// 登録が無い（案内を出す）ときは、読込中の施設パネルを閉じる
+function hideFacilityLoad() {
+  setFacilityLoadState('ready');
+  if (!currentPack) $('facility-panel').classList.add('hidden');
 }
 
 /* ---------- QR検出（B2B: A-3） ----------
@@ -1050,17 +1324,25 @@ function updateLangChip() {
     b.classList.toggle('active', b.dataset.lang === resultLang);
   });
 }
-function hideLangMenu() { $('lang-menu').classList.add('hidden'); }
+function hideLangMenu() { $('lang-menu').classList.add('hidden'); $('btn-lang').setAttribute('aria-expanded', 'false'); }
 function setResultLang(lang) {
   hideLangMenu();
   const next = I18n ? I18n.normalizeLang(lang) : null;
   if (!next || next === resultLang) { updateLangChip(); return; }
   const failureKind = lastAiFailureKind; // displaySpot が案内を消す前に保持する
   resultLang = next;
+  applyDocLang();
   // ?lang= のセッション上書きが効いている間は、恒久設定（localStorage）を書き換えない
   if (!sessionLang) localStorage.setItem('etw_result_lang', resultLang);
   updateLangChip();
-  if (currentSpot && currentPack) { displaySpot(currentSpot, currentPack); showFacilityPanel(currentPack); }
+  // U-1: 施設パネルの名前（施設名・スポット名）も本文と同じフォールバック
+  // （要求言語→既定言語→en）で出し直す。スポット未選択でも再描画しないと、
+  // 名前だけ切替前の言語のまま残る（実機確認 第2回の観察事項(a)の再現原因）。
+  if (facilityLoadState !== 'ready') setFacilityLoadState(facilityLoadState);
+  if (currentPack) {
+    if (currentSpot) displaySpot(currentSpot, currentPack);
+    showFacilityPanel(currentPack);
+  }
   else if (lastResult) { renderTexts(); refreshTagLabels(); }
   // キーレス案内と出典バッジも、表示中のものは新しい言語で出し直す
   updateKeylessNotice();
@@ -1074,7 +1356,19 @@ function setResultLang(lang) {
   renderReportTexts();
   updateReportButton();
 }
-$('btn-lang').onclick = () => { $('lang-menu').classList.toggle('hidden'); };
+$('btn-lang').onclick = () => {
+  const menu = $('lang-menu');
+  menu.classList.toggle('hidden');
+  const open = !menu.classList.contains('hidden');
+  $('btn-lang').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) playMenuOpenMotion(menu);
+};
+// キーボード操作（検品 2026-12-01）: Esc で言語メニューを閉じ、言語ボタンへフォーカスを戻す
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || $('lang-menu').classList.contains('hidden')) return;
+  hideLangMenu();
+  $('btn-lang').focus();
+});
 document.querySelectorAll('#lang-menu button').forEach((b) => {
   b.addEventListener('click', () => setResultLang(b.dataset.lang));
 });
@@ -1096,13 +1390,17 @@ function renderTexts() {
   if (!r) return;
   $('subtitle-original').textContent = pick(r.literal_translation, r.literal_translation_ja);
   $('subtitle-extended').textContent = pick(r.extended_translation, r.extended_translation_ja);
+  // スポット表示中（body.spot-view）は字幕の代わりにここで読む（DESIGN.md 5.1）。表示可否は CSS が決める
+  const ext = pick(r.extended_translation, r.extended_translation_ja) || '';
+  $('spot-extended').textContent = ext;
+  $('spot-extended').classList.toggle('hidden', !ext);
   const cards = $('tag-cards');
   cards.innerHTML = '';
   $('tags-empty').style.display = r.tags?.length ? 'none' : '';
   (r.tags || []).forEach((tag, i) => {
     const div = document.createElement('div');
     div.className = 'tag-card';
-    div.innerHTML = `<h4>${i + 1}. ${escapeHtml(tagTitle(tag))}</h4><p>${escapeHtml(tagDesc(tag))}</p><p class="why">なぜ大切か: ${escapeHtml(tagWhy(tag) || '')}</p>`;
+    div.innerHTML = `<h3>${i + 1}. ${escapeHtml(tagTitle(tag))}</h3><p>${escapeHtml(tagDesc(tag))}</p><p class="why">なぜ大切か: ${escapeHtml(tagWhy(tag) || '')}</p>`;
     cards.appendChild(div);
   });
   if (r.cultural_gap || r.curiosity_hook) {
@@ -1132,6 +1430,8 @@ function renderResult(r) {
   // 登録表示（source='registered'）はこの後 displaySpot が renderPractical で
   // 出し直すため、登録フローには影響しない（BUG-20261126-01）。
   if (!r || r.source !== 'registered') $('practical-box').classList.add('hidden');
+  // スポット表示レイアウト（DESIGN.md 5.1）は登録表示の間だけ。AI生成・デモ結果では通常のステージに戻す
+  setSpotView(!!r && r.source === 'registered');
   updateSourceBadge(r);
   renderTexts();
   const speakText = pick(r.extended_translation, r.extended_translation_ja);

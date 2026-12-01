@@ -4,20 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>拡張翻訳 - CultureLens（MVP）</title>
-<link rel="stylesheet" href="css/style.css?v=20261126-1">
+<link rel="stylesheet" href="css/style.css?v=20261201-19">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
 </head>
 <body>
 <header class="topbar">
-  <div class="title">拡張翻訳 - CultureLens <span class="badge">MVP 実験機</span></div>
-  <button id="btn-settings" class="ghost">⚙ 設定</button>
+  <div class="title" lang="ja">拡張翻訳 - CultureLens <span class="badge">MVP 実験機</span></div>
+  <button id="btn-settings" class="ghost" lang="ja">⚙ 設定</button>
 </header>
 
 <!-- カメラ + Three.js 空間レイヤー -->
+<!-- 写真カード（UI刷新 2026-12 D5、DESIGN.md 5.1）: スポット表示中は写真部（ステージ）＋キャプション行の1枚のカード -->
+<div id="photo-card" data-state="none">
 <section id="stage">
+  <!-- impeccable-disable-next-line broken-image -- src は登録写真があるときだけ JS が入れ、それまでは CSS で非表示（検品 2026-12-01 で誤検出と判定） -->
+  <img id="spot-photo" alt="">
+  <button id="btn-photo-cta" class="hidden"></button>
   <video id="camera" autoplay playsinline muted></video>
+  <!-- impeccable-disable-next-line broken-image -- src は写真を選んだときに JS が入れ、それまでは hidden（誤検出） -->
   <img id="photo" class="hidden" alt="選択中の写真">
   <canvas id="gl"></canvas>
   <div id="subtitle-bar" class="hidden">
@@ -25,34 +31,60 @@
     <div id="subtitle-extended" class="sub-extended"></div>
   </div>
   <div id="status-chip">カメラ未起動</div>
-  <button id="btn-toggle-result" title="翻訳結果の表示/非表示">💬 翻訳を表示/非表示にする</button>
-  <button id="btn-lang" title="表示言語の切り替え（English／简体中文／한국어／日本語）"><b>EN</b> ▾</button>
+  <!-- Lottie ステータス表示（改善⑭）: 拡張翻訳の処理中スピナー／完了チェック。制御は lottie-status.js -->
+  <div id="lottie-status" class="hidden" aria-hidden="true"></div>
+  <button id="btn-toggle-result" lang="ja" title="翻訳結果の表示/非表示"><span aria-hidden="true">💬</span><span class="btn-label"> 翻訳を表示/非表示にする</span></button>
+  <button id="btn-lang" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" title="表示言語の切り替え（English／简体中文／한국어／日本語）"><b>EN</b> ▾</button>
   <div id="lang-menu" class="hidden">
-    <button data-lang="en">English</button>
-    <button data-lang="zh">简体中文</button>
-    <button data-lang="ko">한국어</button>
-    <button data-lang="ja">日本語</button>
+    <button data-lang="en" lang="en">English</button>
+    <button data-lang="zh" lang="zh-Hans">简体中文</button>
+    <button data-lang="ko" lang="ko">한국어</button>
+    <button data-lang="ja" lang="ja">日本語</button>
   </div>
 </section>
+<div id="photo-caption"><span id="photo-caption-text"></span><span id="photo-badge" class="hidden"></span></div>
+</div>
 
 <!-- 写真モードの操作（案A: ステージの外に出し、字幕と重ならないようにする） -->
-<div id="photo-bar" class="hidden">
+<div id="photo-bar" class="hidden" lang="ja">
   <button id="btn-photo-translate" class="accent">🌐 この写真で拡張翻訳</button>
   <button id="btn-photo-save">💾 保存</button>
   <button id="btn-photo-retake">↩ 撮り直す／選び直す</button>
 </div>
 
-<!-- キーレス案内（B-9）: 登録スポットはキーなしで表示でき、AI生成は追加機能であることを示す -->
-<div id="keyless-notice" class="hidden"></div>
-
-<!-- 施設モード（E-22/E-23）: 施設パックが適用されたときに施設名とスポット一覧を出す -->
-<section id="facility-panel" class="panel hidden">
-  <h2 id="facility-name"></h2>
-  <div id="facility-spots"></div>
+<!-- 品名・価格カード（UI刷新 2026-12、DESIGN.md 5.1）: スポット表示中（body.spot-view）だけ出す。
+     中身は登録スポットの構造化データ（content / practical）からのみ作る。AI生成の結果には出さない -->
+<section id="dish-card" class="panel hidden">
+  <div id="dish-orig" class="dish-orig" lang="ja"></div>
+  <div class="dish-row"><h2 id="dish-name"></h2><div id="dish-price" class="dish-price"></div></div>
+  <div id="dish-note" class="dish-note"></div>
+  <div id="dish-tags" class="dish-tags"></div>
 </section>
 
+<!-- 施設モード（E-22/E-23）: 施設パックが適用されたときに施設名とスポット一覧を出す -->
+<section id="facility-panel" class="panel hidden" data-state="ready">
+  <!-- 読込・エラー（D6）: パックの取得中と失敗時だけ出す。失敗時は再読み込みボタンを添える -->
+  <p id="facility-state" class="facility-state"></p>
+  <button id="btn-facility-retry"></button>
+  <h2 id="facility-name" lang="ja"></h2>
+  <div id="facility-sub" class="facility-sub"></div>
+  <dl id="facility-fields" class="facility-fields"></dl>
+</section>
+
+<!-- スポットリスト（UI刷新 2026-12、DESIGN.md 5.1）: 別の品目への切替ナビ。施設パネルと同時に出す -->
+<section id="spot-list" class="hidden">
+  <h2 id="spot-list-title" class="spot-list-title"></h2>
+  <div id="facility-spots"></div>
+  <!-- 空（D6）: 公開スポットが1件も無いとき -->
+  <p id="spot-list-empty" class="muted hidden"></p>
+</section>
+
+<!-- キーレス案内（B-9）: 登録スポットはキーなしで表示でき、AI生成は追加機能であることを示す。
+     UI刷新（2026-12）でスポット表示の1画面目を空けるため、施設パネルの下へ移した -->
+<div id="keyless-notice" class="hidden"></div>
+
 <!-- 入力コントロール -->
-<section class="panel controls">
+<section class="panel controls" lang="ja">
   <div class="row actions">
     <button id="btn-camera" class="primary off">📷 ON</button>
     <button id="btn-translate" class="accent" disabled>🌐拡張翻訳(EN/あ)</button>
@@ -84,22 +116,24 @@
   </div>
 </section>
 
-<!-- 文化タグ詳細 -->
-<section class="panel">
-  <h2>異文化の背景知識タグ</h2>
+<!-- 文化タグ詳細（スポット表示中は外枠を外す：DESIGN.md 5.1） -->
+<section id="tags-panel" class="panel">
+  <h2 lang="ja">異文化の背景知識タグ</h2>
+  <!-- スポット表示中（body.spot-view）は写真カードに字幕が収まらないため、拡張翻訳文をここに出す（DESIGN.md 5.1） -->
+  <p id="spot-extended" class="hidden"></p>
   <div class="row">
-    <button id="btn-compare" class="ghost" disabled>🔍 EN・日本語で見比べる</button>
+    <button id="btn-compare" class="ghost" lang="ja" disabled>🔍 EN・日本語で見比べる</button>
     <button id="btn-demo-compare" class="ghost" disabled>🆚 直訳と拡張翻訳を見比べる（デモ用）</button>
   </div>
   <div id="source-badge" class="hidden"></div>
   <!-- プレビュー表示（4-3）: 事業者の公開前確認で draft を表示したときだけ出す -->
   <div id="preview-badge" class="hidden"></div>
-  <div id="tags-empty" class="muted">まだタグがありません。景色に向けて「拡張翻訳する」を押してください。</div>
+  <div id="tags-empty" class="muted" lang="ja">まだタグがありません。景色に向けて「拡張翻訳する」を押してください。</div>
   <div id="tag-cards"></div>
   <div id="gap-box" class="hidden">
-    <h3>🧳 異なる文化とのギャップ</h3>
+    <h3 lang="ja">🧳 異なる文化とのギャップ</h3>
     <p id="gap-text"></p>
-    <h3>🗺️ もっと知りたくなる好奇心フック</h3>
+    <h3 lang="ja">🗺️ もっと知りたくなる好奇心フック</h3>
     <p id="hook-text"></p>
   </div>
   <!-- 実務情報（A-5）: 価格・アレルギー等をAIの文章と混ぜない専用エリアに構造化表示する -->
@@ -120,7 +154,7 @@
 </section>
 
 <!-- 見比べシート -->
-<div id="compare" class="modal hidden">
+<div id="compare" class="modal hidden" lang="ja">
   <div class="modal-box compare-box">
     <h2>EN・日本語 見比べ</h2>
     <div id="compare-body"></div>
@@ -180,7 +214,7 @@
 </div>
 
 <!-- 設定モーダル -->
-<div id="settings" class="modal hidden">
+<div id="settings" class="modal hidden" lang="ja">
   <div class="modal-box">
     <h2>設定</h2>
     <label class="lbl">Gemini APIキー（端末内 localStorage にのみ保存、コードには含まれません）</label>
@@ -201,7 +235,9 @@
 <script src="./demo-compare.js?v=20261126-1"></script>
 <script src="./metrics.js?v=20261126-1"></script>
 <script src="./vendor/jsQR.js?v=1.4.0"></script>
-<script src="./qr-scanner.js?v=20261126-2"></script>
-<script type="module" src="./main.js?v=20261126-11"></script>
+<script src="./qr-scanner.js?v=20261126-1"></script>
+<script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
+<script src="./lottie-status.js?v=20261129-1"></script>
+<script type="module" src="./main.js?v=20261201-17"></script>
 </body>
 </html>
