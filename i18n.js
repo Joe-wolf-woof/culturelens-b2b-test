@@ -300,6 +300,25 @@
       ko: '시설 모드로 표시 중',
       ja: '施設モードで表示中',
     },
+    /* カメラの状態（UI刷新 2026-12 D6）: 原因と直し方は写真カードのキャプションに出すので、チップは短く */
+    status_camera_on: {
+      en: 'Camera on (rear)',
+      zh: '摄像头已开启（后置）',
+      ko: '카메라 켜짐(후면)',
+      ja: 'カメラ起動中（背面）',
+    },
+    status_camera_off: {
+      en: 'Camera off',
+      zh: '摄像头已关闭',
+      ko: '카메라 꺼짐',
+      ja: 'カメラ停止中',
+    },
+    status_camera_failed: {
+      en: 'Camera could not start',
+      zh: '无法启动摄像头',
+      ko: '카메라를 켤 수 없습니다',
+      ja: 'カメラを起動できません',
+    },
     status_pack_load_failed: {
       en: 'Could not load facility information',
       zh: '无法加载设施信息',
@@ -336,6 +355,124 @@
       zh: '（草稿）',
       ko: '(초안)',
       ja: '（下書き）',
+    },
+    /* 写真カード（UI刷新 2026-12 D5、DESIGN.md 5.1） */
+    photo_caption_none: {
+      en: 'No photo registered yet',
+      zh: '尚未登记照片',
+      ko: '등록된 사진이 없습니다',
+      ja: '写真は未登録です',
+    },
+    photo_caption_starting: {
+      en: 'Starting the camera…',
+      zh: '正在启动摄像头…',
+      ko: '카메라를 켜는 중…',
+      ja: 'カメラを起動しています…',
+    },
+    photo_caption_denied: {
+      en: 'Camera blocked. Allow camera access in your browser, then tap again.',
+      zh: '摄像头被禁止。请在浏览器中允许使用摄像头，然后再点一次。',
+      ko: '카메라가 차단되었습니다. 브라우저에서 카메라를 허용한 뒤 다시 눌러 주세요.',
+      ja: 'カメラを使えません。ブラウザでカメラを許可して、もう一度押してください',
+    },
+    photo_caption_failed: {
+      en: 'Camera could not start. Check that no other app is using it, then tap again.',
+      zh: '无法启动摄像头。请确认没有其他应用正在使用，然后再点一次。',
+      ko: '카메라를 켤 수 없습니다. 다른 앱이 쓰고 있지 않은지 확인한 뒤 다시 눌러 주세요.',
+      ja: 'カメラを起動できません。ほかのアプリがカメラを使っていないか確かめて、もう一度押してください',
+    },
+    photo_caption_camera: {
+      en: 'Live camera view',
+      zh: '摄像头实时画面',
+      ko: '카메라 실시간 화면',
+      ja: 'カメラの映像',
+    },
+    photo_caption_shop: {
+      en: 'Photo registered by the shop',
+      zh: '店铺登记的照片',
+      ko: '가게가 등록한 사진',
+      ja: '店舗が登録した写真',
+    },
+    photo_cta_camera: {
+      en: 'Show the dish on camera',
+      zh: '用摄像头对准菜品',
+      ko: '카메라로 요리 비추기',
+      ja: 'カメラで料理を写す',
+    },
+    photo_badge_verified: {
+      en: '✓ Verified by the shop',
+      zh: '✓ 店铺已确认',
+      ko: '✓ 가게 확인 완료',
+      ja: '✓ 店舗が確認済み',
+    },
+    photo_toggle_label: {
+      en: 'Show or hide the translation',
+      zh: '显示或隐藏翻译',
+      ko: '번역 표시/숨기기',
+      ja: '翻訳の表示を切り替える',
+    },
+    /* 施設パネル（UI刷新 2026-12 D4、DESIGN.md 5.1） */
+    facility_area_label: {
+      en: 'Area',
+      zh: '区域',
+      ko: '지역',
+      ja: 'エリア',
+    },
+    facility_langs_label: {
+      en: 'Languages',
+      zh: '支持语言',
+      ko: '지원 언어',
+      ja: '対応言語',
+    },
+    facility_confirmed_label: {
+      en: 'Info confirmed',
+      zh: '信息确认日期',
+      ko: '정보 확인일',
+      ja: '情報の確認日',
+    },
+    area_asakusa: {
+      en: 'Asakusa',
+      zh: '浅草',
+      ko: '아사쿠사',
+      ja: '浅草',
+    },
+    /* 施設パネル・スポットリストの4状態（UI刷新 2026-12 D6） */
+    facility_loading: {
+      en: 'Loading the shop information…',
+      zh: '正在载入店铺信息…',
+      ko: '가게 정보를 불러오는 중…',
+      ja: 'お店の情報を読み込んでいます…',
+    },
+    facility_load_failed: {
+      en: "Couldn't load the shop information. Check your connection, then load it again.",
+      zh: '无法载入店铺信息。请检查网络连接，然后重新载入。',
+      ko: '가게 정보를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 불러와 주세요.',
+      ja: 'お店の情報を読み込めませんでした。通信状態を確かめて、もう一度読み込んでください',
+    },
+    facility_retry: {
+      en: 'Load again',
+      zh: '重新载入',
+      ko: '다시 불러오기',
+      ja: 'もう一度読み込む',
+    },
+    spot_list_empty: {
+      en: "This shop hasn't registered any menu items yet. Point the camera at the menu to translate it with AI.",
+      zh: '这家店还没有登记菜单。可以用摄像头对准菜单，用 AI 翻译。',
+      ko: '이 가게는 아직 메뉴를 등록하지 않았습니다. 카메라로 메뉴를 비추면 AI로 번역할 수 있습니다.',
+      ja: 'このお店はまだメニューを登録していません。カメラでメニューを写すと、AI で翻訳できます',
+    },
+    /* スポットリスト（UI刷新 2026-12、DESIGN.md 5.1） */
+    spot_list_title: {
+      en: 'Choose from the menu',
+      zh: '从菜单中选择',
+      ko: '메뉴에서 고르기',
+      ja: 'メニューから選ぶ',
+    },
+    spot_list_current: {
+      en: 'Showing now',
+      zh: '正在显示',
+      ko: '표시 중',
+      ja: '表示中',
     },
     /* 比較ビュー（5-4、デモ用：直訳だけ vs 拡張翻訳） */
     demo_compare_open: {
