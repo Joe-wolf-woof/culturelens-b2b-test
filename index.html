@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>拡張翻訳 - CultureLens（MVP）</title>
-<link rel="stylesheet" href="css/style.css?v=20261201-19">
+<link rel="stylesheet" href="css/style.css?v=20261201-27">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -85,15 +85,18 @@
 
 <!-- 入力コントロール -->
 <section class="panel controls" lang="ja">
+  <!-- 見出しと、カメラ OFF の間だけ出す理由の一文（R17、4言語。lang は表示言語に合わせて JS が付ける） -->
+  <h2 id="controls-title"></h2>
   <div class="row actions">
-    <button id="btn-camera" class="primary off">📷 ON</button>
+    <button id="btn-camera" class="off">📷 ON</button>
     <button id="btn-translate" class="accent" disabled>🌐拡張翻訳(EN/あ)</button>
-    <button id="btn-record" class="primary" disabled>🎙 語る（音声入力）</button>
+    <button id="btn-record" disabled>🎙 語る（音声入力）</button>
   </div>
   <div class="row actions">
-    <button id="btn-shutter" class="primary" disabled>📸 写真を撮る</button>
-    <button id="btn-pick" class="primary">🖼 写真を選ぶ</button>
+    <button id="btn-shutter" disabled>📸 写真を撮る</button>
+    <button id="btn-pick">🖼 写真を選ぶ</button>
   </div>
+  <p id="controls-hint" class="controls-hint"></p>
   <input type="file" id="file-photo" accept="image/*" class="hidden">
   <div id="photo-history" class="hidden">
     <span class="lbl">撮った写真（このセッションのみ）</span>
@@ -121,9 +124,9 @@
   <h2 lang="ja">異文化の背景知識タグ</h2>
   <!-- スポット表示中（body.spot-view）は写真カードに字幕が収まらないため、拡張翻訳文をここに出す（DESIGN.md 5.1） -->
   <p id="spot-extended" class="hidden"></p>
-  <div class="row">
-    <button id="btn-compare" class="ghost" lang="ja" disabled>🔍 EN・日本語で見比べる</button>
-    <button id="btn-demo-compare" class="ghost" disabled>🆚 直訳と拡張翻訳を見比べる（デモ用）</button>
+  <div class="row compare-actions">
+    <button id="btn-compare" lang="ja" disabled>🔍 EN・日本語で見比べる</button>
+    <button id="btn-demo-compare" disabled>🆚 直訳と拡張翻訳を見比べる（デモ用）</button>
   </div>
   <div id="source-badge" class="hidden"></div>
   <!-- プレビュー表示（4-3）: 事業者の公開前確認で draft を表示したときだけ出す -->
@@ -154,7 +157,7 @@
 </section>
 
 <!-- 見比べシート -->
-<div id="compare" class="modal hidden" lang="ja">
+<div id="compare" class="modal hidden" lang="ja" role="dialog" aria-modal="true">
   <div class="modal-box compare-box">
     <h2>EN・日本語 見比べ</h2>
     <div id="compare-body"></div>
@@ -165,7 +168,7 @@
 </div>
 
 <!-- 直訳と拡張翻訳の比較ビュー（5-4、デモ用）: 明示操作でのみ開き、通常表示へ戻れる -->
-<div id="demo-compare" class="modal hidden">
+<div id="demo-compare" class="modal hidden" role="dialog" aria-modal="true">
   <div class="modal-box compare-box">
     <div id="demo-compare-banner"></div>
     <h2 id="demo-compare-title"></h2>
@@ -238,6 +241,6 @@
 <script src="./qr-scanner.js?v=20261126-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
 <script src="./lottie-status.js?v=20261129-1"></script>
-<script type="module" src="./main.js?v=20261201-17"></script>
+<script type="module" src="./main.js?v=20261201-28"></script>
 </body>
 </html>

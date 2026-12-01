@@ -67,6 +67,17 @@ function updateCameraButton() {
   // 表示は「押すとどうなるか」：カメラON中は「📷 OFF」、停止中は「📷 ON」
   $('btn-camera').textContent = stream ? '📷 OFF' : '📷 ON';
   $('btn-camera').classList.toggle('off', !stream);
+  renderControlsTexts();
+}
+// 操作パネルの見出しと、カメラ OFF で使えない操作の理由（R17）。パネルは日本語固定の部品を含むため
+// lang="ja" が付いている。ここで出す文は表示言語なので、要素ごとに lang を表示言語に合わせる
+function renderControlsTexts() {
+  const lang = DOC_LANG[resultLang] || 'en';
+  $('controls-title').textContent = tr('controls_title');
+  $('controls-title').lang = lang;
+  $('controls-hint').textContent = tr('controls_hint_camera');
+  $('controls-hint').lang = lang;
+  $('controls-hint').classList.toggle('hidden', !!stream);
 }
 
 function captureFrame() {
@@ -1354,6 +1365,7 @@ function setResultLang(lang) {
   if (failureKind) showAiFailureGuidance(failureKind);
   // 誤り報告の導線と文面も、新しい表示言語で出し直す
   renderReportTexts();
+  renderControlsTexts();
   updateReportButton();
 }
 $('btn-lang').onclick = () => {
@@ -1470,6 +1482,15 @@ function openCompare() {
 }
 $('btn-compare').addEventListener('click', openCompare);
 $('btn-close-compare').addEventListener('click', () => $('compare').classList.add('hidden'));
+// 比較モーダル（R19）: 開いたらフォーカスをモーダルの閉じるボタンへ。Esc で閉じ、開いたボタンへ戻す
+// （開く処理より先に登録されるため、開き終わった次の周回でフォーカスを移す）
+$('btn-compare').addEventListener('click', () => setTimeout(() => { if (!$('compare').classList.contains('hidden')) $('btn-close-compare').focus({ preventScroll: true }); }, 0));
+$('btn-demo-compare').addEventListener('click', () => setTimeout(() => { if (!$('demo-compare').classList.contains('hidden')) $('btn-close-demo-compare').focus({ preventScroll: true }); }, 0));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (!$('demo-compare').classList.contains('hidden')) { closeDemoCompare(); $('btn-demo-compare').focus(); }
+  else if (!$('compare').classList.contains('hidden')) { $('compare').classList.add('hidden'); $('btn-compare').focus(); }
+});
 
 /* ---------- 比較ビュー（5-4、デモ用：直訳だけ vs 拡張翻訳） ----------
    営業デモの冒頭「直訳だけでは伝わらない」を再現する専用表示。
@@ -1657,6 +1678,7 @@ $('btn-report').addEventListener('click', openReport);
 $('btn-report-close').addEventListener('click', closeReport);
 $('btn-report-send').addEventListener('click', submitReport);
 renderReportTexts();
+renderControlsTexts();
 updateReportButton();
 
 function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }

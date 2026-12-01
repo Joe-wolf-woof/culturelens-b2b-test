@@ -20,6 +20,7 @@
   --c-preview: #a371f7;     /* Preview Purple 枠 */
   --c-preview-bg: #f5f0ff;  /* Preview Purple 面 */
   --c-preview-ink: #8250df; /* Preview Purple 文字 */
+  --c-scrim: rgba(28,39,51,.45); /* Scrim：モーダルの背景幕（影と同じ色相） */
   --shadow-card: 0 1px 4px rgba(28,39,51,.10); /* A型カード（写真・品名価格）の影 */
   /* DESIGN.md 3 の書体スタック。漢字の字形は言語で変わるため、html と要素の lang で切り替える */
   --font-ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, "Noto Sans JP", "Noto Sans CJK JP", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -46,13 +47,18 @@ button { background: var(--c-ivory); color: var(--c-ink); border: 1px solid var(
 /* タップ目標 44px（D6、DESIGN.md 4）。カメラ層の浮遊ボタンだけは見た目 32px＋透明な当たり判定 */
 button { min-height: 44px; }
 select, input[type="password"] { min-height: 44px; }
-button:disabled { opacity: .45; cursor: not-allowed; }
+/* 操作パネルの見出し・理由の一文（R17）: 理由はラベル規則（12px・Greige Muted） */
+section.controls h2 { margin-bottom: 12px; }
+.controls-hint { font-size: 12px; line-height: 1.5; color: var(--c-muted); margin: 6px 0 0; }
+/* 無効状態（R16）: 透明度で薄めず、トークンの面・枠・文字で表す（DESIGN.md 4 Buttons） */
+button:disabled, button.accent:disabled, button.primary:disabled { background: var(--c-sunken); border-color: var(--c-border-soft); color: var(--c-muted); cursor: not-allowed; }
 button.primary { background: var(--c-blue); border-color: var(--c-blue); color: #fff; }
 #btn-camera.off { background: var(--c-ivory); border-color: var(--c-border); color: var(--c-ink); }
 .row.actions { flex-wrap: nowrap; }
 .row.actions button { flex: 1 1 0; padding: 10px 4px; font-size: 13px; white-space: nowrap; }
-#btn-compare { background: var(--c-card); border-color: var(--c-border); color: var(--c-ink); font-weight: 700; }
-#btn-compare:disabled { background: rgba(255,255,255,.88); border-color: transparent; opacity: 1; }
+/* 見比べボタン（R18）: 2つとも同じ通常ボタンで、幅いっぱいに縦に並べる */
+.compare-actions { flex-direction: column; gap: 6px; }
+.compare-actions button { width: 100%; }
 button.accent { background: var(--c-green); border-color: var(--c-green); color: #fff; font-weight: 700; }
 button.ghost { background: transparent; }
 #stage { position: relative; width: 100%; aspect-ratio: 3/4; max-height: 70vh; background: #000; overflow: hidden; }
@@ -98,9 +104,12 @@ input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: va
 .tag-card h3 { font-size: 16px; margin: 0 0 4px; }
 .tag-card p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); }
 .tag-card .why { color: var(--c-muted); font-size: 16px; margin-top: 4px; }
-#gap-box { margin-top: 12px; background: var(--c-ivory); border: 1px solid var(--c-gold); border-radius: 8px; padding: 10px 12px; }
+/* ギャップ／フック欄（R18）: タグカードと同じ D型の白カード。金は見出しの文字で使う */
+#gap-box { margin-top: 12px; background: var(--c-card); border: 1px solid var(--c-border); border-radius: 8px; padding: 12px; }
+#gap-box h3 { color: var(--c-gold-ink); }
+#gap-box h3:first-child { margin-top: 0; }
 #gap-box p { font-size: 16px; line-height: 1.7; }
-.modal { position: fixed; inset: 0; padding: 24px 0; box-sizing: border-box; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal { position: fixed; inset: 0; padding: 24px 0; box-sizing: border-box; background: var(--c-scrim); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .modal-box { background: var(--c-card); border-radius: 12px; padding: 20px; width: min(92vw, 420px); }
 .compare-box { width: min(94vw, 560px); max-height: 86vh; overflow-y: auto; }
 .cmp-row { border-top: 1px solid var(--c-border); padding: 10px 0; }
@@ -113,7 +122,8 @@ input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: va
 #ai-failure { border-color: var(--c-gold); }
 #ai-failure p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); }
 
-#source-badge { display: inline-block; font-size: 12px; font-weight: 700; background: var(--c-ivory); border: 1px solid var(--c-gold); color: var(--c-gold-ink); border-radius: 9px; padding: 2px 8px; margin-bottom: 8px; }
+/* 出典バッジ（R18）: 写真カードの店舗確認バッジと同じ扱い（Success Green の 12px 太字、枠なし） */
+#source-badge { display: inline-block; font-size: 12px; font-weight: 700; color: var(--c-success); margin-bottom: 8px; }
 #preview-badge { display: inline-block; font-size: 12px; font-weight: 700; background: var(--c-preview-bg); border: 1px solid var(--c-preview); color: var(--c-preview-ink); border-radius: 9px; padding: 2px 8px; margin-bottom: 8px; }
 #practical-box { margin-top: 12px; border: 1px solid var(--c-border); border-radius: 8px; padding: 10px 12px; background: var(--c-sunken); }
 #practical-box p { font-size: 16px; line-height: 1.7; }
@@ -154,10 +164,10 @@ input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: va
 #spot-guidance p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); }
 
 /* スポット表示画面（UI刷新 2026-12、DESIGN.md 5.1）: ステージを写真カードに縮める */
-/* 写真カード（D5）: 写真部（ステージ 144px）＋キャプション行を1枚のA型カードに */
+/* 写真カード（D5、R15 で 4:3 に）: 写真部（ステージ、縦横比 4:3・高さ上限 420px）＋キャプション行を1枚のA型カードに */
 #photo-caption { display: none; }
 body.spot-view #photo-card { margin: 12px; background: var(--c-card); border-radius: 12px; box-shadow: var(--shadow-card); }
-body.spot-view #stage { aspect-ratio: auto; height: 144px; max-height: none; width: auto; margin: 0; border-radius: 12px 12px 0 0; overflow: visible; background: var(--c-sunken); }
+body.spot-view #stage { aspect-ratio: 4 / 3; height: auto; max-height: 420px; width: 100%; margin: 0; border-radius: 12px 12px 0 0; overflow: visible; background: var(--c-sunken); }
 body.spot-view #camera, body.spot-view #photo, body.spot-view #gl, body.spot-view #spot-photo { border-radius: 12px 12px 0 0; }
 #spot-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 body:not(.spot-view) #spot-photo, body:not(.spot-view) #btn-photo-cta { display: none; }
@@ -207,7 +217,12 @@ p, #spot-extended, .muted { text-wrap: pretty; }
 .demo-cmp-col h3 { font-size: 16px; color: var(--c-gold-ink); margin-bottom: 8px; }
 .demo-cmp-col h4 { font-size: 16px; margin-bottom: 6px; }
 .demo-cmp-col p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); margin: 4px 0; white-space: pre-line; }
-.demo-cmp-literal { opacity: .85; }
+/* 比較モーダル（R19）: 直訳列は透明度で薄めず、クリーム面＋Greige Muted の見出しで控えめに。拡張翻訳列は白面＋Gold Ink の見出し */
+.demo-cmp-col:not(.demo-cmp-literal) { background: var(--c-card); }
+.demo-cmp-literal h3 { color: var(--c-muted); }
+/* 閉じるボタンの行はモーダルの下端に固定（スティッキーフッター）。長い本文を最後まで読まなくても閉じられる */
+.compare-box > .row:last-child { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: var(--c-card); border-top: 1px solid var(--c-border); }
+.compare-box > .row:last-child button { width: 100%; background: var(--c-ivory); }
 .demo-cmp-section { border-top: 1px solid var(--c-border); padding-top: 8px; margin-top: 8px; }
 .demo-cmp-section h5 { font-size: 12px; color: var(--c-gold-ink); margin-bottom: 4px; }
 .demo-cmp-tag { border-left: 3px solid var(--c-gold); padding-left: 8px; margin: 6px 0; }

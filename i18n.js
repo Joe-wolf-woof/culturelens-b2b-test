@@ -436,6 +436,19 @@
       ko: '아사쿠사',
       ja: '浅草',
     },
+    /* 操作パネル（UI刷新 2026-12 R17）: 見出しと、カメラ OFF で使えない操作の理由 */
+    controls_title: {
+      en: 'Translate with AI (add-on)',
+      zh: '用 AI 扩展翻译（附加功能）',
+      ko: 'AI로 확장 번역하기(추가 기능)',
+      ja: 'AIで拡張翻訳する（追加機能）',
+    },
+    controls_hint_camera: {
+      en: 'Turn the camera on to take photos, speak, and translate with AI.',
+      zh: '打开摄像头后，即可拍照、语音输入和 AI 扩展翻译。',
+      ko: '카메라를 켜면 사진 찍기, 말하기, AI 확장 번역을 쓸 수 있습니다.',
+      ja: 'カメラを ON にすると、写真を撮る・語る・拡張翻訳が使えます',
+    },
     /* 施設パネル・スポットリストの4状態（UI刷新 2026-12 D6） */
     facility_loading: {
       en: 'Loading the shop information…',
