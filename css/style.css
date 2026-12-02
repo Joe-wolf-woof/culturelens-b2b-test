@@ -12,6 +12,7 @@
   --c-gold: #d29922;        /* Culture Gold（線・点・バッジ面） */
   --c-gold-ink: #8f6420;    /* Gold Ink（金の文字） */
   --c-blue: #1f6feb;        /* Action Blue */
+  --c-blue-ink: #1f6feb;    /* 青の文字・フォーカスの輪・チェックボックス（ライトは blue と同じ。ダークで明るくする、DESIGN.md 2.1） */
   --c-green: #238636;       /* Action Green */
   --c-success: #1a7f5a;     /* Success Green */
   --c-alert: #b3261e;       /* Alert Red（明るい面用に暗くした） */
@@ -50,6 +51,47 @@
   --sv-gutter: 16px; --sv-tile-gap: 12px; --sv-tile: 16px; --sv-half: 8px; --sv-chip-x: 12px; --sv-chip-y: 4px; --sv-gold-band: 3px;
   --font-sv-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, sans-serif;
   --font-sv-serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif;
+  color-scheme: light;
+}
+/* ダークモード（DESIGN.md 2.1・0.7、A 温墨、2026-12-02）: <html data-theme="dark"> のとき同じ名前の変数をダークの値に差し替える。
+   data-theme は index.html の先頭のスクリプトが端末の設定（または ?theme=）から決める。値はフロントマターの dark-*／sv-dark-* */
+:root[data-theme="dark"] {
+  --c-bg: #1d1a16;
+  --c-card: #28241e;
+  --c-sunken: #1d1a16;
+  --c-ivory: #332e27;
+  --c-border: #4a4339;
+  --c-border-soft: #3d372e;
+  --c-ink: #efe9dd;
+  --c-ink-2: #d6cec0;
+  --c-muted: #ada493;
+  --c-gold: #d4af37;
+  --c-gold-ink: #e3c565;
+  --c-blue: #1f6feb;
+  --c-blue-ink: #5e98f1;
+  --c-green: #238636;
+  --c-success: #23ac7a;
+  --c-alert: #e7766f;
+  --c-allergen: #de786d;
+  --c-allergen-bg: #43251f;
+  --c-preview: #a371f7;
+  --c-preview-bg: #2e2540;
+  --c-preview-ink: #a37ee7;
+  --c-scrim: rgba(0,0,0,.6);
+  --shadow-card: 0 1px 4px rgba(0,0,0,.5);
+  --c-sv-bg: #1d1a16;
+  --c-sv-surface: #28241e;
+  --c-sv-subtle: #332e27;
+  --c-sv-border: #4a4339;
+  --c-sv-ink: #efe9dd;
+  --c-sv-ink-2: #d6cec0;
+  --c-sv-muted: #ada493;
+  --c-sv-gold: #d4af37;
+  --c-sv-gold-ink: #e3c565;
+  --c-sv-gold-tint: #3a321f;
+  --c-sv-on-photo: #efe9dd;
+  --c-sv-camera-overlay: rgba(29,26,22,.72);
+  color-scheme: dark;
 }
 /* D23 の書体は表示言語の字形に合わせる（日本語の原名 lang="ja" は JP のまま） */
 :lang(zh) { --font-sv-sans: var(--font-zh); --font-sv-serif: "Noto Serif SC", "Songti SC", "STSong", serif; }
@@ -123,7 +165,7 @@ textarea::placeholder, input::placeholder { color: var(--c-muted); opacity: 1; }
 textarea, input[type="password"] { width: 100%; background: var(--c-sunken); color: var(--c-ink); border: 1px solid var(--c-border); border-radius: 8px; padding: 9px; font-size: 16px; }
 select { width: 100%; background: var(--c-sunken); color: var(--c-ink); border: 1px solid var(--c-border); border-radius: 8px; padding: 9px; font-size: 16px; }
 .row.small label { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
-input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--c-blue); }
+input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--c-blue-ink); }
 .muted { color: var(--c-muted); font-size: 16px; line-height: 1.7; }
 .hidden { display: none !important; }
 .tag-card { border: 1px solid var(--c-border); border-left: 4px solid var(--c-gold); border-radius: 8px; padding: 12px; margin: 6px 0; background: var(--c-sunken); }
@@ -236,7 +278,7 @@ p, #spot-extended, .muted { text-wrap: pretty; }
 .dish-orig { font-size: 12px; color: var(--c-muted); }
 .dish-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 #dish-card h2 { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 0; color: var(--c-ink); }
-.dish-price { font-size: 21px; font-weight: 700; color: var(--c-blue); white-space: nowrap; }
+.dish-price { font-size: 21px; font-weight: 700; color: var(--c-blue-ink); white-space: nowrap; }
 .dish-price small { font-size: 12px; font-weight: 400; color: var(--c-muted); }
 .dish-note { font-size: 12px; color: var(--c-muted); }
 .dish-note span + span { margin-left: 12px; }
@@ -290,7 +332,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 
 /* キーボード操作のフォーカス表示（検品 2026-12-01）: 既定の細い輪は暗い浮遊部品の上で見えにくいため、
    Action Blue 2px を外側 2px に統一する。マウス・タッチでは出さない（:focus-visible） */
-:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--c-blue-ink); outline-offset: 2px; }
 
 /* ===== スポット表示画面 D23（DESIGN.md 0 章、2026-12-02）。body.spot-view の間だけ、D23 の対象（写真・品名価格・アレルゲン・
    拡張翻訳文・施設・スポットリスト）に効かせる。対象外の部品（文化タグパネル・操作パネル・モーダル・通常画面）は従来どおり ===== */
@@ -303,7 +345,6 @@ body.spot-view #stage, body.spot-view #camera, body.spot-view #photo, body.spot-
 body.spot-view #photo-card[data-state="photo"] #stage, body.spot-view #photo-card[data-state="photo"] #spot-photo { border-radius: var(--sv-r-tile); }
 body.spot-view #photo-card[data-state="photo"] #photo-caption { display: none; }
 body.spot-view #photo-card[data-state="photo"] #photo-verified:not(.hidden) { display: inline-flex; align-items: center; position: absolute; z-index: 6; top: var(--sv-tile-gap); left: var(--sv-tile-gap); background: var(--c-sv-surface); color: var(--c-sv-ink); border-radius: var(--sv-r-pill); padding: var(--sv-chip-y) var(--sv-chip-x); font-family: var(--font-sv-sans); font-size: 14px; font-weight: 500; line-height: 1.5; }
-#photo-verified span { color: var(--c-sv-gold-ink); font-weight: 700; margin-right: var(--sv-half); }
 /* 状態チップ：登録写真の表示中は注意（言語の準備中・プレビュー）のときだけ、写真の左下に */
 body.spot-view #photo-card[data-state="photo"] #status-chip:not([data-notice]) { display: none; }
 body.spot-view #photo-card[data-state="photo"] #status-chip[data-notice] { top: auto; bottom: var(--sv-tile-gap); left: var(--sv-tile-gap); max-width: calc(100% - 2 * var(--sv-tile-gap)); background: var(--c-sv-camera-overlay); border-radius: var(--sv-r-part); font-family: var(--font-sv-sans); }
@@ -359,3 +400,20 @@ body.spot-view .spot-current { font-family: var(--font-sv-sans); color: var(--c-
 body.spot-view #facility-sv-sub [lang="ja"], body.spot-view .spot-sub [lang="ja"] { font-family: var(--font-sv-serif); }
 /* トップバー（スポット表示中）: D23 のモックと同じ高さ 44px（設定ボタンの当たり判定 44px はそのまま） */
 body.spot-view .topbar { padding-top: 0; padding-bottom: 0; padding-left: var(--sv-gutter); min-height: 44px; }
+/* ダークモードだけの部品の調整（DESIGN.md 2.1・0.7）: モーダルの面に 1px の縁、D23 のタイルに 1px の縁（暗い地では影が見えないため） */
+:root[data-theme="dark"] .modal-box { border: 1px solid var(--c-border); }
+:root[data-theme="dark"] body.spot-view #photo-card,
+:root[data-theme="dark"] body.spot-view #allergen-card,
+:root[data-theme="dark"] body.spot-view #facility-panel,
+:root[data-theme="dark"] body.spot-view #spot-list { border: 1px solid var(--c-sv-subtle); }
+:root[data-theme="dark"] body.spot-view #dish-card { border: 1px solid var(--c-sv-subtle); border-top: var(--sv-gold-band) solid var(--c-sv-gold); }
+/* ピクトグラム（DESIGN.md 4.2、2026-12-02）: 塗りのシルエット1色＝文字の色（currentColor）。金は状態と要点だけ（--c-pict-accent）。
+   ボタン内 18px、12〜14px の文字に添えるときは 16px。文字との間は 6px。タップ目標 44px は変えない */
+:root { --c-pict-accent: var(--c-gold-ink); }
+body.spot-view { --c-pict-accent: var(--c-sv-gold-ink); }
+.pict { width: 18px; height: 18px; flex: none; fill: currentColor; vertical-align: -0.25em; margin-inline-end: 6px; }
+#btn-camera:not(.off), #btn-record.recording { --pict-dot: var(--c-pict-accent); } /* カメラ ON・録音中だけ右上の点を金に */
+.lbl-picts .pict, #photo-badge .pict, #photo-verified .pict, #source-badge .pict { width: 16px; height: 16px; }
+.lbl-picts .pict { vertical-align: -0.3em; }
+body.spot-view #btn-toggle-result .pict { margin-inline-end: 0; } /* スポット表示中は文字なしの 💬 の位置（aria-label で伝える） */
+

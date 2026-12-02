@@ -63,9 +63,12 @@ function toggleCamera() {
   if (stream) stopCamera();
   else startCamera();
 }
+// ピクトグラム（DESIGN.md 4.2）: UI の絵文字の代わり。<symbol id="p-*"> を参照する。読み上げは隣の文字で伝えるので aria-hidden
+function pict(name) { return '<svg class="pict" aria-hidden="true" focusable="false"><use href="#' + name + '"/></svg>'; }
+function setPictLabel(el, name, text) { el.innerHTML = pict(name) + escapeHtml(text); }
 function updateCameraButton() {
-  // 表示は「押すとどうなるか」：カメラON中は「📷 OFF」、停止中は「📷 ON」
-  $('btn-camera').textContent = stream ? '📷 OFF' : '📷 ON';
+  // 表示は「押すとどうなるか」：カメラON中は「OFF」、停止中は「ON」。カメラ ON の間はピクトグラムの右上の点が金（.off の有無で CSS が切り替える）
+  setPictLabel($('btn-camera'), 'p-camera-on', stream ? 'OFF' : 'ON');
   $('btn-camera').classList.toggle('off', !stream);
   renderControlsTexts();
 }
@@ -199,10 +202,12 @@ function toggleRecord() {
     for (const r of ev.results) text += r[0].transcript;
     $('transcript').value = base + text;
   };
-  recognition.onend = () => { recognition = null; $('btn-record').textContent = '🎙 語る（音声入力）'; };
+  recognition.onend = () => { recognition = null; setPictLabel($('btn-record'), 'p-mic', '語る（音声入力）'); $('btn-record').classList.remove('recording'); };
   recognition.onerror = () => { recognition = null; };
   recognition.start();
-  $('btn-record').textContent = '⏹ 停止';
+  // 録音中はマイクの右上の点を金に（DESIGN.md 4.2。⏹ の形は無いため文字は「停止」だけ）
+  setPictLabel($('btn-record'), 'p-mic', '停止');
+  $('btn-record').classList.add('recording');
 }
 
 /* ---------- Three.js 空間タグ ---------- */
@@ -1051,14 +1056,14 @@ function renderPhotoCard() {
   if (!img) ph.removeAttribute('src');
   $('photo-caption-text').textContent = tr(PHOTO_CAPTION_KEYS[state]);
   const verified = !!(currentSpot && currentSpot.supervision && currentSpot.supervision.supervised);
-  $('photo-badge').textContent = verified ? tr('photo_badge_verified') : '';
+  $('photo-badge').innerHTML = verified ? pict('p-verified') + escapeHtml(tr('photo_badge_verified')) : '';
   $('photo-badge').classList.toggle('hidden', !verified);
   // D23（DESIGN.md 0.4）: 登録写真の表示中は、確認済みバッジを写真の左上の pill に（✓ は濃い金）
   const pv = $('photo-verified');
   const showPv = verified && state === 'photo';
-  pv.innerHTML = showPv ? '<span aria-hidden="true">✓</span>' + escapeHtml(tr('photo_badge_verified').replace(/^✓\s*/, '')) : '';
+  pv.innerHTML = showPv ? pict('p-verified') + escapeHtml(tr('photo_badge_verified')) : '';
   pv.classList.toggle('hidden', !showPv);
-  $('btn-photo-cta').textContent = '📷 ' + tr('photo_cta_camera');
+  setPictLabel($('btn-photo-cta'), 'p-camera-on', tr('photo_cta_camera'));
   $('btn-photo-cta').classList.remove('hidden');
   $('btn-toggle-result').setAttribute('aria-label', tr('photo_toggle_label'));
 }
@@ -1490,7 +1495,8 @@ function updateSourceBadge(r) {
   if (r && r.source === 'registered') text = tr(r.supervised ? 'badge_supervised' : 'badge_registered');
   else if (r && typeof r.source === 'string' && r.source.indexOf('gemini') === 0) text = tr('badge_ai');
   else if (r && (r.source === 'mock' || r.source === 'demo')) text = tr('badge_demo');
-  b.textContent = text;
+  // 確認済み（監修済み）のときだけピクトグラム 12 を前に置く（DESIGN.md 4.2）
+  b.innerHTML = text ? (r && r.source === 'registered' && r.supervised ? pict('p-verified') : '') + escapeHtml(text) : '';
   b.classList.toggle('hidden', !text);
 }
 
@@ -1548,7 +1554,7 @@ function renderCompareTexts() {
   $('compare').lang = lang;
   $('compare-title').textContent = tr('compare_title');
   $('btn-close-compare').textContent = tr('report_close');
-  $('btn-compare').textContent = tr('compare_open');
+  setPictLabel($('btn-compare'), 'p-compare', tr('compare_open'));
   $('btn-compare').lang = lang;
 }
 // 登録スポットの表示中は、パックの英語（content.en）と日本語（content.ja）をそのまま並べる（R22、B2）。
@@ -1675,7 +1681,7 @@ function closeDemoCompare() {
   viewMode = DC ? DC.VIEW_MODE_NORMAL : 'normal';
   $('demo-compare').classList.add('hidden');
 }
-function updateDemoCompareButton() { $('btn-demo-compare').textContent = tr('demo_compare_open'); }
+function updateDemoCompareButton() { setPictLabel($('btn-demo-compare'), 'p-split', tr('demo_compare_open')); }
 $('btn-demo-compare').addEventListener('click', openDemoCompare);
 $('btn-close-demo-compare').addEventListener('click', closeDemoCompare);
 updateDemoCompareButton();
@@ -1696,7 +1702,7 @@ function reportTargetDefault() {
 function updateReportButton() {
   const b = $('btn-report');
   if (!b) return;
-  b.textContent = tr('report_open');
+  setPictLabel(b, 'p-warning', tr('report_open'));
   b.classList.toggle('hidden', !(currentSpot || lastResult));
 }
 function setOptionTexts(selectId, values) {
