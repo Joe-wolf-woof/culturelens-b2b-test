@@ -826,42 +826,64 @@ function showSpotGuidance(title, text) {
   $('guidance-text').textContent = text;
   $('spot-guidance').classList.remove('hidden');
 }
+// 実務情報の描き方（R26、P3・P5・V6）: 品名価格カードと同じ部品（青の価格・注記・アレルゲンのチップ・嗜好対応のチップ）と、
+// 施設パネルと同じ確認日の行で組む。実務情報ボックスとデモ比較の両方がこの1つを使う。
+// p は { amount, taxIncluded, notes[], allergens[], dietary, confirmed }（表示言語に解決済みの文字列）
+function practicalPartsHtml(p) {
+  if (!p) return '';
+  const out = [];
+  if (typeof p.amount === 'number') {
+    out.push('<div class="dish-price practical-price">¥' + escapeHtml(p.amount.toLocaleString('ja-JP')) +
+      (p.taxIncluded ? '<small> ' + escapeHtml(tr('tax_included')) + '</small>' : '') + '</div>');
+  }
+  const notes = (p.notes || []).filter(Boolean);
+  if (notes.length) out.push('<div class="dish-note">' + notes.map((t) => '<span>' + escapeHtml(t) + '</span>').join('') + '</div>');
+  const chips = [];
+  if (Array.isArray(p.allergens) && p.allergens.length) {
+    chips.push('<span>' + escapeHtml(tr('allergens_label')) + '</span>');
+    p.allergens.forEach((code) => chips.push('<span class="chip-allergen">' + escapeHtml(I18n ? I18n.allergenLabel(code, resultLang) : code) + '</span>'));
+  }
+  const d = p.dietary || null;
+  if (d) {
+    if (d.vegetarian) chips.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_vegetarian')) + '</span>');
+    if (d.vegan) chips.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_vegan')) + '</span>');
+    if (d.halal && d.halal !== 'not_available') chips.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_halal') + ': ' + d.halal) + '</span>');
+  }
+  if (chips.length) out.push('<div class="dish-tags">' + chips.join('') + '</div>');
+  if (p.confirmed) out.push('<dl class="facility-fields"><div><dt>' + escapeHtml(tr('facility_confirmed_label')) + '</dt><dd>' + escapeHtml(p.confirmed) + '</dd></div></dl>');
+  return out.length ? '<div class="practical-parts">' + out.join('') + '</div>' : '';
+}
 function renderPractical(spot) {
   const box = $('practical-box');
   const body = $('practical-body');
   const pr = (spot && spot.practical) || null;
   if (!pr) { box.classList.add('hidden'); return; }
-  $('practical-title').textContent = '📌 ' + tr('practical_title');
-  const lines = [];
-  if (pr.price && typeof pr.price.amount === 'number') {
-    let line = tr('price_label') + ': ¥' + pr.price.amount.toLocaleString('ja-JP') + (pr.price.tax_included ? tr('tax_included') : '');
-    const notePick = I18n ? I18n.pickContent(pr.price.note, resultLang, null) : null;
-    if (notePick) line += '　' + notePick.block;
-    lines.push(line);
-  }
-  if (Array.isArray(pr.allergens) && pr.allergens.length) {
-    const names = pr.allergens.map((code) => (I18n ? I18n.allergenLabel(code, resultLang) : code));
-    lines.push(tr('allergens_label') + ': ' + names.join(', '));
-  }
-  if (pr.dietary) {
-    const d = [];
-    if (pr.dietary.vegetarian) d.push(tr('dietary_vegetarian'));
-    if (pr.dietary.vegan) d.push(tr('dietary_vegan'));
-    if (pr.dietary.halal && pr.dietary.halal !== 'not_available') d.push(tr('dietary_halal') + ': ' + pr.dietary.halal);
-    if (d.length) lines.push(tr('dietary_label') + ': ' + d.join(', '));
-  }
-  const portionPick = I18n ? I18n.pickContent(pr.portion_note, resultLang, null) : null;
-  if (portionPick) lines.push(portionPick.block);
-  const confirmed = pr.last_confirmed_at || (spot.supervision && spot.supervision.last_confirmed_at);
-  if (confirmed) lines.push(tr('last_confirmed_label') + ': ' + confirmed);
-  if (!lines.length) { box.classList.add('hidden'); return; }
-  body.innerHTML = lines.map((t) => '<p>' + escapeHtml(t) + '</p>').join('');
+  $('practical-title').textContent = tr('practical_title');
+  const pick = (block) => { const x = I18n ? I18n.pickContent(block, resultLang, null) : null; return x ? x.block : null; };
+  const html = practicalPartsHtml({
+    amount: pr.price && typeof pr.price.amount === 'number' ? pr.price.amount : null,
+    taxIncluded: !!(pr.price && pr.price.tax_included),
+    notes: [pr.price ? pick(pr.price.note) : null, pick(pr.portion_note)],
+    allergens: pr.allergens,
+    dietary: pr.dietary,
+    confirmed: pr.last_confirmed_at || (spot.supervision && spot.supervision.last_confirmed_at) || null,
+  });
+  if (!html) { box.classList.add('hidden'); return; }
+  body.innerHTML = html;
   box.classList.remove('hidden');
 }
 // スポット表示画面のレイアウト切替（UI刷新 2026-12、DESIGN.md 5.1）。
 // 写真カード化・字幕の移設などの見た目は CSS（body.spot-view）側で行う
 function setSpotView(on) {
   document.body.classList.toggle('spot-view', !!on);
+  placeTagsPanel(!!on);
+}
+// 文化タグパネルの位置（R23、DESIGN.md 5.1、2026-12-02 JOE 決定）: スポット表示中は来訪者が読む本体として
+// キーレス案内・操作パネルより上（スポットリストの直後）へ。通常画面では元の位置（AI 障害案内の直後）に戻す
+function placeTagsPanel(spotView) {
+  const panel = $('tags-panel');
+  const anchor = spotView ? $('keyless-notice') : $('ai-failure').nextSibling;
+  if (anchor && panel.nextSibling !== anchor && panel !== anchor) anchor.parentNode.insertBefore(panel, anchor);
 }
 // 品名末尾の半角括弧（英語名の説明書き。例 "Tendon (tempura rice bowl)"）を品名から外し、
 // 注記行に回す（DESIGN.md 5.1）。全角括弧（中国語などの品名）はそのまま品名として扱う
@@ -1366,6 +1388,9 @@ function setResultLang(lang) {
   // 誤り報告の導線と文面も、新しい表示言語で出し直す
   renderReportTexts();
   renderControlsTexts();
+  renderTagsPanelTexts();
+  renderCompareTexts();
+  if (!$('compare').classList.contains('hidden')) openCompare();
   updateReportButton();
 }
 $('btn-lang').onclick = () => {
@@ -1406,13 +1431,17 @@ function renderTexts() {
   const ext = pick(r.extended_translation, r.extended_translation_ja) || '';
   $('spot-extended').textContent = ext;
   $('spot-extended').classList.toggle('hidden', !ext);
+  renderTagsPanelTexts();
   const cards = $('tag-cards');
   cards.innerHTML = '';
   $('tags-empty').style.display = r.tags?.length ? 'none' : '';
-  (r.tags || []).forEach((tag, i) => {
+  // タグカード（R24、V4）: 番号は付けない。「なぜ大切か」は 12px 太字・Gold Ink のラベル行（表示言語）＋本文
+  (r.tags || []).forEach((tag) => {
     const div = document.createElement('div');
     div.className = 'tag-card';
-    div.innerHTML = `<h3>${i + 1}. ${escapeHtml(tagTitle(tag))}</h3><p>${escapeHtml(tagDesc(tag))}</p><p class="why">なぜ大切か: ${escapeHtml(tagWhy(tag) || '')}</p>`;
+    const why = tagWhy(tag);
+    div.innerHTML = `<h3>${escapeHtml(tagTitle(tag))}</h3><p>${escapeHtml(tagDesc(tag))}</p>` +
+      (why ? `<p class="why-label" lang="${DOC_LANG[resultLang] || 'en'}">${escapeHtml(tr('demo_compare_why'))}</p><p class="why">${escapeHtml(why)}</p>` : '');
     cards.appendChild(div);
   });
   if (r.cultural_gap || r.curiosity_hook) {
@@ -1422,6 +1451,12 @@ function renderTexts() {
   }
 }
 
+// 文化タグパネルの見出し・空状態・ギャップ／フックの見出し（R24、V3）: 以前は日本語固定。既存の4言語キーで出す
+function renderTagsPanelTexts() {
+  const lang = DOC_LANG[resultLang] || 'en';
+  [['tags-title', 'demo_compare_tags'], ['tags-empty', 'tags_empty'], ['gap-title', 'demo_compare_gap'], ['hook-title', 'demo_compare_hook']]
+    .forEach(([id, key]) => { $(id).textContent = tr(key); $(id).lang = lang; });
+}
 function updateSourceBadge(r) {
   const b = $('source-badge');
   if (!b) return;
@@ -1459,25 +1494,73 @@ function renderResult(r) {
   updateReportButton();
 }
 
-/* ---------- 見比べシート（案D：EN・日本語の対照表示） ---------- */
+/* ---------- 見比べシート（案D：EN・日本語の対照表示） ----------
+   R28: 見出し・行見出し・閉じるは表示言語（4言語）。本文の EN と日本語には lang を付ける。
+   タグの行（V8）はタイトルを太字、「なぜ大切か」をラベル行にして説明と分ける */
+function compareLangBlock(langTag, label, html) {
+  return `<div class="cmp-block" lang="${langTag}"><span class="cmp-tag">${escapeHtml(label)}</span>${html}</div>`;
+}
 function compareRow(label, en, ja) {
   if (!en && !ja) return '';
-  return `<div class="cmp-row"><h4>${escapeHtml(label)}</h4><p class="cmp-en"><span class="cmp-tag">EN</span>${escapeHtml(en || '')}</p><p class="cmp-ja"><span class="cmp-tag">日本語</span>${escapeHtml(ja || '')}</p></div>`;
+  return `<div class="cmp-row"><h4>${escapeHtml(label)}</h4>` +
+    compareLangBlock('en', 'EN', `<p>${escapeHtml(en || '')}</p>`) +
+    compareLangBlock('ja', '日本語', `<p>${escapeHtml(ja || '')}</p>`) + '</div>';
+}
+function compareTagBlock(title, desc, why) {
+  const whyLabel = `<p class="why-label" lang="${DOC_LANG[resultLang] || 'en'}">${escapeHtml(tr('demo_compare_why'))}</p>`;
+  return `<p class="cmp-title">${escapeHtml(title || '')}</p>` + (desc ? `<p>${escapeHtml(desc)}</p>` : '') +
+    (why ? whyLabel + `<p>${escapeHtml(why)}</p>` : '');
+}
+function compareTagRow(label, tag) {
+  if (!tag.title && !tag.title_ja) return '';
+  return `<div class="cmp-row"><h4>${escapeHtml(label)}</h4>` +
+    compareLangBlock('en', 'EN', compareTagBlock(tag.title, tag.description, tag.why_it_matters)) +
+    compareLangBlock('ja', '日本語', compareTagBlock(tag.title_ja, tag.description_ja, tag.why_it_matters_ja)) + '</div>';
+}
+function renderCompareTexts() {
+  const lang = DOC_LANG[resultLang] || 'en';
+  $('compare').lang = lang;
+  $('compare-title').textContent = tr('compare_title');
+  $('btn-close-compare').textContent = tr('report_close');
+  $('btn-compare').textContent = tr('compare_open');
+  $('btn-compare').lang = lang;
+}
+// 登録スポットの表示中は、パックの英語（content.en）と日本語（content.ja）をそのまま並べる（R22、B2）。
+// 登録表示の結果は表示言語の1言語分しか持たないため、*_ja が無く日本語の行が空になっていた。
+// AI 生成・デモの結果は従来どおり結果の *_ja を使う
+function compareSource() {
+  const r = lastResult;
+  if (!r || r.source !== 'registered' || !currentSpot || !currentSpot.content) return r;
+  const en = currentSpot.content.en || {};
+  const ja = currentSpot.content.ja || {};
+  const tagsEn = Array.isArray(en.tags) ? en.tags : [];
+  const tagsJa = Array.isArray(ja.tags) ? ja.tags : [];
+  const n = Math.max(tagsEn.length, tagsJa.length);
+  const tags = [];
+  for (let i = 0; i < n; i++) {
+    const a = tagsEn[i] || {}; const b = tagsJa[i] || {};
+    tags.push({ title: a.title, description: a.description, why_it_matters: a.why_it_matters,
+      title_ja: b.title, description_ja: b.description, why_it_matters_ja: b.why_it_matters });
+  }
+  return {
+    literal_translation: en.literal_translation, literal_translation_ja: ja.literal_translation,
+    extended_translation: en.extended_translation, extended_translation_ja: ja.extended_translation,
+    tags: tags,
+    cultural_gap: en.cultural_gap, cultural_gap_ja: ja.cultural_gap,
+    curiosity_hook: en.curiosity_hook, curiosity_hook_ja: ja.curiosity_hook,
+  };
 }
 function openCompare() {
-  const r = lastResult;
+  const r = compareSource();
   if (!r) return;
+  renderCompareTexts();
   let html = '';
-  html += compareRow('直訳', r.literal_translation, r.literal_translation_ja);
-  html += compareRow('拡張翻訳', r.extended_translation, r.extended_translation_ja);
-  (r.tags || []).forEach((tag, i) => {
-    html += compareRow(`タグ ${i + 1}`,
-      [tag.title, tag.description, tag.why_it_matters].filter(Boolean).join('\n'),
-      [tag.title_ja, tag.description_ja, tag.why_it_matters_ja].filter(Boolean).join('\n'));
-  });
-  html += compareRow('🧳 異なる文化とのギャップ', r.cultural_gap, r.cultural_gap_ja);
-  html += compareRow('🗺️ もっと知りたくなる好奇心フック', r.curiosity_hook, r.curiosity_hook_ja);
-  $('compare-body').innerHTML = html || '<p class="muted">まだ結果がありません。</p>';
+  html += compareRow(tr('compare_literal'), r.literal_translation, r.literal_translation_ja);
+  html += compareRow(tr('demo_compare_extended'), r.extended_translation, r.extended_translation_ja);
+  (r.tags || []).forEach((tag, i) => { html += compareTagRow(tr('compare_tag') + ' ' + (i + 1), tag); });
+  html += compareRow(tr('demo_compare_gap'), r.cultural_gap, r.cultural_gap_ja);
+  html += compareRow(tr('demo_compare_hook'), r.curiosity_hook, r.curiosity_hook_ja);
+  $('compare-body').innerHTML = html || `<p class="muted">${escapeHtml(tr('compare_empty'))}</p>`;
   $('compare').classList.remove('hidden');
 }
 $('btn-compare').addEventListener('click', openCompare);
@@ -1511,30 +1594,19 @@ function demoPickText(block) {
   const p = I18n ? I18n.pickContent(block, resultLang, null) : null;
   return p ? p.block : null;
 }
+// デモ比較の実務情報（R26、P3）: 実務情報ボックスと同じ部品で、拡張翻訳の列の品名の直後に出す
 function demoPracticalLines(summary) {
   if (!summary) return '';
-  const lines = [];
-  if (summary.price) {
-    let line = tr('price_label') + ': ¥' + summary.price.amount.toLocaleString('ja-JP') + (summary.price.tax_included ? tr('tax_included') : '');
-    if (summary.price.note) line += '　' + summary.price.note;
-    lines.push(line);
-  }
-  if (summary.allergens && summary.allergens.length) {
-    const names = summary.allergens.map((code) => (I18n ? I18n.allergenLabel(code, resultLang) : code));
-    lines.push(tr('allergens_label') + ': ' + names.join(', '));
-  }
-  if (summary.dietary) {
-    const d = [];
-    if (summary.dietary.vegetarian) d.push(tr('dietary_vegetarian'));
-    if (summary.dietary.vegan) d.push(tr('dietary_vegan'));
-    if (summary.dietary.halal && summary.dietary.halal !== 'not_available') d.push(tr('dietary_halal') + ': ' + summary.dietary.halal);
-    if (d.length) lines.push(tr('dietary_label') + ': ' + d.join(', '));
-  }
-  if (summary.portion_note) lines.push(summary.portion_note);
-  if (summary.last_confirmed_at) lines.push(tr('last_confirmed_label') + ': ' + summary.last_confirmed_at);
-  if (!lines.length) return '';
-  return `<div class="demo-cmp-section"><h5>📌 ${escapeHtml(tr('practical_title'))}</h5>` +
-    lines.map((t) => `<p>${escapeHtml(t)}</p>`).join('') + '</div>';
+  const html = practicalPartsHtml({
+    amount: summary.price ? summary.price.amount : null,
+    taxIncluded: !!(summary.price && summary.price.tax_included),
+    notes: [summary.price ? summary.price.note : null, summary.portion_note],
+    allergens: summary.allergens,
+    dietary: summary.dietary,
+    confirmed: summary.last_confirmed_at,
+  });
+  if (!html) return '';
+  return `<div class="demo-cmp-section demo-cmp-practical"><h5>${escapeHtml(tr('practical_title'))}</h5>${html}</div>`;
 }
 function renderDemoCompare() {
   if (!DC || !lastResult) return;
@@ -1547,6 +1619,7 @@ function renderDemoCompare() {
   const ext = cmp.extended;
   let extHtml = '';
   if (ext.title) extHtml += `<h4>${escapeHtml(ext.title)}</h4>`;
+  extHtml += demoPracticalLines(ext.practical);
   if (ext.literal_translation) extHtml += `<p>${escapeHtml(ext.literal_translation)}</p>`;
   if (ext.extended_translation) extHtml += `<p>${escapeHtml(ext.extended_translation)}</p>`;
   if (ext.scene_summary) extHtml += `<div class="demo-cmp-section"><h5>${escapeHtml(tr('demo_compare_scene'))}</h5><p>${escapeHtml(ext.scene_summary)}</p></div>`;
@@ -1557,7 +1630,6 @@ function renderDemoCompare() {
   }
   if (ext.cultural_gap) extHtml += `<div class="demo-cmp-section"><h5>${escapeHtml(tr('demo_compare_gap'))}</h5><p>${escapeHtml(ext.cultural_gap)}</p></div>`;
   if (ext.curiosity_hook) extHtml += `<div class="demo-cmp-section"><h5>${escapeHtml(tr('demo_compare_hook'))}</h5><p>${escapeHtml(ext.curiosity_hook)}</p></div>`;
-  extHtml += demoPracticalLines(ext.practical);
   $('demo-compare-body').innerHTML =
     '<div class="demo-cmp-cols">' +
     `<div class="demo-cmp-col demo-cmp-literal"><h3>${escapeHtml(tr('demo_compare_literal'))}</h3>` +
@@ -1631,15 +1703,33 @@ function renderReportTexts() {
     content: tr('report_category_content'), other: tr('report_category_other'),
   });
 }
+// 報告の対象の品目（R27、P4）: 品名価格カードと同じく、表示言語の品名（括弧の説明を外す）＋日本語の原名
+function renderReportSubject() {
+  const el = $('report-subject');
+  const c = currentSpot && currentSpot.content;
+  const defLang = (I18n && currentPack && currentPack.facility && I18n.normalizeLang(currentPack.facility.default_lang)) || 'en';
+  const disp = c && I18n ? I18n.pickContent(c, resultLang, defLang) : null;
+  if (!disp || !disp.block || !disp.block.title) { el.textContent = ''; el.classList.add('hidden'); return; }
+  const name = splitTitleGloss(disp.block.title).name;
+  const orig = c.ja && c.ja.title;
+  el.innerHTML = '<b>' + escapeHtml(name) + '</b>' + (orig && disp.lang !== 'ja' ? '<span lang="ja">' + escapeHtml(orig) + '</span>' : '');
+  el.classList.remove('hidden');
+}
+// 誤り報告モーダル（R27、V7）: 比較モーダル2つ（R19）と同じく、開いたら閉じるボタンへフォーカス、Esc で閉じて開いたボタンへ戻す
 function openReport() {
   renderReportTexts();
+  renderReportSubject();
   $('report-target').value = reportTargetDefault();
   const st = $('report-status');
   st.classList.add('hidden');
   st.classList.remove('ok', 'ng');
   $('report').classList.remove('hidden');
+  $('btn-report-close').focus({ preventScroll: true });
 }
-function closeReport() { $('report').classList.add('hidden'); }
+function closeReport() { $('report').classList.add('hidden'); $('btn-report').focus({ preventScroll: true }); }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('report').classList.contains('hidden')) closeReport();
+});
 async function submitReport() {
   const st = $('report-status');
   const sendBtn = $('btn-report-send');
@@ -1679,6 +1769,8 @@ $('btn-report-close').addEventListener('click', closeReport);
 $('btn-report-send').addEventListener('click', submitReport);
 renderReportTexts();
 renderControlsTexts();
+renderTagsPanelTexts();
+renderCompareTexts();
 updateReportButton();
 
 function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }

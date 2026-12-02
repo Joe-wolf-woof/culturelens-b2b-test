@@ -87,12 +87,13 @@ button.ghost { background: transparent; }
 #subtitle-bar { position: absolute; left: 10px; right: 10px; bottom: 16px; color: #fff; background: rgba(0,0,0,.72); border-radius: 10px; padding: 10px 12px; }
 .sub-original { font-size: 13px; color: rgba(255,255,255,.72); margin-bottom: 4px; }
 .sub-extended { font-size: 17px; font-weight: 700; line-height: 1.45; }
-.panel { margin: 12px; background: var(--c-card); border: 1px solid var(--c-border); border-radius: 12px; padding: 14px; }
-.panel h2 { font-size: 16px; margin-bottom: 10px; }
-.panel h3 { font-size: 16px; margin: 10px 0 4px; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+/* 余白は 12px のリズムと、その半分の 6px だけで組む（R25、DESIGN.md 5） */
+.panel { margin: 12px; background: var(--c-card); border: 1px solid var(--c-border); border-radius: 12px; padding: 12px; }
+.panel h2 { font-size: 16px; margin-bottom: 12px; }
+.panel h3 { font-size: 16px; margin: 12px 0 6px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
 .row.small { font-size: 13px; align-items: center; }
-.lbl { display: block; font-size: 12px; color: var(--c-muted); margin: 10px 0 4px; }
+.lbl { display: block; font-size: 12px; color: var(--c-muted); margin: 12px 0 6px; }
 textarea::placeholder, input::placeholder { color: var(--c-muted); opacity: 1; } /* 既定のプレースホルダー色はクリーム地で 4.2:1 のため（検品） */
 textarea, input[type="password"] { width: 100%; background: var(--c-sunken); color: var(--c-ink); border: 1px solid var(--c-border); border-radius: 8px; padding: 9px; font-size: 16px; }
 select { width: 100%; background: var(--c-sunken); color: var(--c-ink); border: 1px solid var(--c-border); border-radius: 8px; padding: 9px; font-size: 16px; }
@@ -100,33 +101,43 @@ select { width: 100%; background: var(--c-sunken); color: var(--c-ink); border: 
 input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--c-blue); }
 .muted { color: var(--c-muted); font-size: 16px; line-height: 1.7; }
 .hidden { display: none !important; }
-.tag-card { border: 1px solid var(--c-border); border-left: 4px solid var(--c-gold); border-radius: 8px; padding: 10px 12px; margin: 8px 0; background: var(--c-sunken); }
-.tag-card h3 { font-size: 16px; margin: 0 0 4px; }
+.tag-card { border: 1px solid var(--c-border); border-left: 4px solid var(--c-gold); border-radius: 8px; padding: 12px; margin: 6px 0; background: var(--c-sunken); }
+.tag-card h3 { font-size: 16px; margin: 0 0 6px; }
 .tag-card p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); }
-.tag-card .why { color: var(--c-muted); font-size: 16px; margin-top: 4px; }
+/* 「なぜ大切か」（R24、V4）: 本文と区別するため 12px 太字・Gold Ink のラベル行（リスト見出しと同じ扱い）＋本文 */
+.tag-card .why-label { font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--c-gold-ink); margin-top: 6px; }
 /* ギャップ／フック欄（R18）: タグカードと同じ D型の白カード。金は見出しの文字で使う */
 #gap-box { margin-top: 12px; background: var(--c-card); border: 1px solid var(--c-border); border-radius: 8px; padding: 12px; }
 #gap-box h3 { color: var(--c-gold-ink); }
 #gap-box h3:first-child { margin-top: 0; }
 #gap-box p { font-size: 16px; line-height: 1.7; }
 .modal { position: fixed; inset: 0; padding: 24px 0; box-sizing: border-box; background: var(--c-scrim); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.modal-box { background: var(--c-card); border-radius: 12px; padding: 20px; width: min(92vw, 420px); }
+.modal-box { background: var(--c-card); border-radius: 12px; padding: 24px; width: min(92vw, 420px); }
+/* モーダルの見出し（R25、V1）: ブラウザ既定（約 24px）をやめ、品名・店名と同じ 22px 太字・行間 1.3 */
+.modal-box h2 { font-size: 22px; font-weight: 700; line-height: 1.3; margin-bottom: 12px; }
 .compare-box { width: min(94vw, 560px); max-height: 86vh; overflow-y: auto; }
-.cmp-row { border-top: 1px solid var(--c-border); padding: 10px 0; }
+.cmp-row { border-top: 1px solid var(--c-border); padding: 12px 0; }
 .cmp-row h4 { font-size: 16px; margin-bottom: 6px; color: var(--c-gold-ink); }
-.cmp-row p { font-size: 16px; line-height: 1.7; white-space: pre-line; margin: 4px 0; }
+.cmp-row p { font-size: 16px; line-height: 1.7; white-space: pre-line; margin: 6px 0; }
+/* 見比べの各言語の段（R28、V8）: 言語のタグ → タイトル（太字）→ 説明 →「なぜ大切か」のラベル行 → 本文 */
+.cmp-block { margin: 6px 0; }
+.cmp-block > .cmp-tag + p { display: inline; } /* 言語のタグは最初の行の頭に置く（以前の見た目どおり） */
+.cmp-block .cmp-title { font-weight: 700; color: var(--c-ink); }
+.cmp-block .why-label { font-size: 12px; font-weight: 700; line-height: 1.5; color: var(--c-gold-ink); margin-top: 6px; }
+.cmp-block[lang="ja"] p { color: var(--c-ink-2); }
 .cmp-tag { display: inline-block; font-size: 12px; font-weight: 700; background: var(--c-ivory); border: 1px solid var(--c-border); border-radius: 6px; padding: 1px 6px; margin-right: 6px; vertical-align: middle; }
-.cmp-ja { color: var(--c-ink-2); }
 
-#keyless-notice { margin: 10px 12px 0; padding: 10px 12px; border: 1px solid var(--c-gold); border-radius: 10px; font-size: 16px; line-height: 1.7; }
+#keyless-notice { margin: 12px 12px 0; padding: 12px; border: 1px solid var(--c-gold); border-radius: 10px; font-size: 16px; line-height: 1.7; }
 #ai-failure { border-color: var(--c-gold); }
 #ai-failure p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); }
 
 /* 出典バッジ（R18）: 写真カードの店舗確認バッジと同じ扱い（Success Green の 12px 太字、枠なし） */
-#source-badge { display: inline-block; font-size: 12px; font-weight: 700; color: var(--c-success); margin-bottom: 8px; }
-#preview-badge { display: inline-block; font-size: 12px; font-weight: 700; background: var(--c-preview-bg); border: 1px solid var(--c-preview); color: var(--c-preview-ink); border-radius: 9px; padding: 2px 8px; margin-bottom: 8px; }
-#practical-box { margin-top: 12px; border: 1px solid var(--c-border); border-radius: 8px; padding: 10px 12px; background: var(--c-sunken); }
-#practical-box p { font-size: 16px; line-height: 1.7; }
+#source-badge { display: inline-block; font-size: 12px; font-weight: 700; color: var(--c-success); margin-bottom: 6px; }
+#preview-badge { display: inline-block; font-size: 12px; font-weight: 700; background: var(--c-preview-bg); border: 1px solid var(--c-preview); color: var(--c-preview-ink); border-radius: 9px; padding: 2px 8px; margin-bottom: 6px; }
+#practical-box { margin-top: 12px; border: 1px solid var(--c-border); border-radius: 8px; padding: 12px; background: var(--c-card); }
+/* 実務情報の部品（R26）: 品名価格カードと同じ価格・注記・チップ、施設パネルと同じ確認日の行（practicalPartsHtml） */
+.practical-parts .dish-price { display: block; }
+#practical-box h3:first-child { margin-top: 0; }
 /* 施設パネル（UI刷新 2026-12 D4、DESIGN.md 5.1） */
 #facility-panel h2 { font-size: 22px; font-weight: 700; line-height: 1.3; margin: 0; color: var(--c-ink); }
 .facility-sub { font-size: 12px; color: var(--c-muted); }
@@ -210,27 +221,33 @@ p, #spot-extended, .muted { text-wrap: pretty; }
 .chip-dietary { background: var(--c-ivory); color: var(--c-ink-2); border: 1px solid var(--c-border); border-radius: 8px; padding: 2px 8px; }
 
 /* 比較ビュー（5-4、デモ用） */
-#demo-compare-banner { background: var(--c-preview-bg); border: 1px solid var(--c-preview); color: var(--c-preview-ink); border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 700; line-height: 1.5; margin-bottom: 10px; }
+#demo-compare-banner { background: var(--c-preview-bg); border: 1px solid var(--c-preview); color: var(--c-preview-ink); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; line-height: 1.5; margin-bottom: 12px; }
 .demo-cmp-cols { display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 700px) { .demo-cmp-cols { flex-direction: row; } .demo-cmp-col { flex: 1 1 0; } }
 .demo-cmp-col { border: 1px solid var(--c-border); border-radius: 8px; padding: 12px; background: var(--c-sunken); }
-.demo-cmp-col h3 { font-size: 16px; color: var(--c-gold-ink); margin-bottom: 8px; }
+.demo-cmp-col h3 { font-size: 16px; color: var(--c-gold-ink); margin-bottom: 6px; }
 .demo-cmp-col h4 { font-size: 16px; margin-bottom: 6px; }
-.demo-cmp-col p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); margin: 4px 0; white-space: pre-line; }
+.demo-cmp-col p { font-size: 16px; line-height: 1.7; color: var(--c-ink-2); margin: 6px 0; white-space: pre-line; }
 /* 比較モーダル（R19）: 直訳列は透明度で薄めず、クリーム面＋Greige Muted の見出しで控えめに。拡張翻訳列は白面＋Gold Ink の見出し */
 .demo-cmp-col:not(.demo-cmp-literal) { background: var(--c-card); }
 .demo-cmp-literal h3 { color: var(--c-muted); }
 /* 閉じるボタンの行はモーダルの下端に固定（スティッキーフッター）。長い本文を最後まで読まなくても閉じられる */
-.compare-box > .row:last-child { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 20px; background: var(--c-card); border-top: 1px solid var(--c-border); }
-.compare-box > .row:last-child button { width: 100%; background: var(--c-ivory); }
-.demo-cmp-section { border-top: 1px solid var(--c-border); padding-top: 8px; margin-top: 8px; }
-.demo-cmp-section h5 { font-size: 12px; color: var(--c-gold-ink); margin-bottom: 4px; }
-.demo-cmp-tag { border-left: 3px solid var(--c-gold); padding-left: 8px; margin: 6px 0; }
+.compare-box > .row:last-child { position: sticky; bottom: -24px; margin: 12px -24px -24px; padding: 12px 24px 24px; background: var(--c-card); border-top: 1px solid var(--c-border); }
+.compare-box > .row:last-child button { width: 100%; }
+/* 閉じるボタン（ghost）は下端の行では通常ボタンの面に。全面色のボタン（報告の送信＝accent）は上書きしない（R21、B1） */
+.compare-box > .row:last-child button.ghost { background: var(--c-ivory); }
+.demo-cmp-section { border-top: 1px solid var(--c-border); padding-top: 12px; margin-top: 12px; }
+.demo-cmp-section h5 { font-size: 12px; color: var(--c-gold-ink); margin-bottom: 6px; }
+/* デモ比較のタグ（R26、V5）: タグカードと同じ 4px の Culture Gold の帯 */
+.demo-cmp-tag { border-left: 4px solid var(--c-gold); padding-left: 12px; margin: 6px 0; }
 .demo-cmp-why { color: var(--c-muted); font-size: 16px; }
 
 /* 誤り報告（2-15、F-31） */
-#btn-report { font-size: 12px; color: var(--c-muted); padding: 6px 10px; }
-#report-status { font-size: 16px; line-height: 1.7; margin-top: 10px; }
+#btn-report { font-size: 12px; color: var(--c-muted); padding: 6px 12px; }
+#report-status { font-size: 16px; line-height: 1.7; margin-top: 12px; }
+/* 報告の対象（R27、P4）: 品名は本文と同じ 16px 太字、原名は 12px・Greige Muted（品名価格カードと同じ扱い） */
+.report-subject { font-size: 16px; font-weight: 700; line-height: 1.5; color: var(--c-ink); margin-bottom: 6px; }
+.report-subject span { font-size: 12px; font-weight: 400; color: var(--c-muted); margin-left: 6px; }
 #report-status.ok { color: var(--c-success); }
 #report-status.ng { color: var(--c-alert); }
 
