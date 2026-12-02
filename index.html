@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>拡張翻訳 - CultureLens（MVP）</title>
-<link rel="stylesheet" href="css/style.css?v=20261201-27">
+<link rel="stylesheet" href="css/style.css?v=20261202-1">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -121,28 +121,30 @@
 
 <!-- 文化タグ詳細（スポット表示中は外枠を外す：DESIGN.md 5.1） -->
 <section id="tags-panel" class="panel">
-  <h2 lang="ja">異文化の背景知識タグ</h2>
-  <!-- スポット表示中（body.spot-view）は写真カードに字幕が収まらないため、拡張翻訳文をここに出す（DESIGN.md 5.1） -->
-  <p id="spot-extended" class="hidden"></p>
-  <div class="row compare-actions">
-    <button id="btn-compare" lang="ja" disabled>🔍 EN・日本語で見比べる</button>
-    <button id="btn-demo-compare" disabled>🆚 直訳と拡張翻訳を見比べる（デモ用）</button>
-  </div>
+  <!-- 読む順（R24、P2）: 見出し → 出典 → 拡張翻訳文 → タグ → ギャップ／フック → 見比べボタン → 誤り報告。
+       見出し・空状態・ギャップ／フックの見出しは表示言語（renderTagsPanelTexts、4言語） -->
+  <h2 id="tags-title"></h2>
   <div id="source-badge" class="hidden"></div>
   <!-- プレビュー表示（4-3）: 事業者の公開前確認で draft を表示したときだけ出す -->
   <div id="preview-badge" class="hidden"></div>
-  <div id="tags-empty" class="muted" lang="ja">まだタグがありません。景色に向けて「拡張翻訳する」を押してください。</div>
+  <!-- スポット表示中（body.spot-view）は写真カードに字幕が収まらないため、拡張翻訳文をここに出す（DESIGN.md 5.1） -->
+  <p id="spot-extended" class="hidden"></p>
+  <div id="tags-empty" class="muted"></div>
   <div id="tag-cards"></div>
   <div id="gap-box" class="hidden">
-    <h3 lang="ja">🧳 異なる文化とのギャップ</h3>
+    <h3 id="gap-title"></h3>
     <p id="gap-text"></p>
-    <h3 lang="ja">🗺️ もっと知りたくなる好奇心フック</h3>
+    <h3 id="hook-title"></h3>
     <p id="hook-text"></p>
   </div>
   <!-- 実務情報（A-5）: 価格・アレルギー等をAIの文章と混ぜない専用エリアに構造化表示する -->
   <div id="practical-box" class="hidden">
     <h3 id="practical-title">📌 実務情報</h3>
     <div id="practical-body"></div>
+  </div>
+  <div class="row compare-actions">
+    <button id="btn-compare" disabled></button>
+    <button id="btn-demo-compare" disabled>🆚 直訳と拡張翻訳を見比べる（デモ用）</button>
   </div>
   <!-- 誤り報告の導線（2-15、F-31）: スポットや結果が表示されたときだけ出す。閲覧の邪魔にならない位置に置く -->
   <div class="row">
@@ -157,9 +159,10 @@
 </section>
 
 <!-- 見比べシート -->
-<div id="compare" class="modal hidden" lang="ja" role="dialog" aria-modal="true">
+<div id="compare" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="compare-title">
   <div class="modal-box compare-box">
-    <h2>EN・日本語 見比べ</h2>
+    <!-- 見出し・行見出し・閉じるは表示言語（R28、4言語）。本文は EN と日本語を並べる（各段落に lang） -->
+    <h2 id="compare-title"></h2>
     <div id="compare-body"></div>
     <div class="row">
       <button id="btn-close-compare" class="ghost">閉じる</button>
@@ -180,9 +183,11 @@
 </div>
 
 <!-- 誤り報告（2-15、F-31）: 対象と種別を選び、任意の自由文とともに制作側へ送る。文面は i18n.js（4言語） -->
-<div id="report" class="modal hidden">
+<div id="report" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
   <div class="modal-box compare-box">
     <h2 id="report-title"></h2>
+    <!-- 報告の対象（R27、P4）: 表示中の品目の名前（表示言語）と原名。品目が無いときは出さない -->
+    <p id="report-subject" class="report-subject hidden"></p>
     <p id="report-intro" class="muted"></p>
     <label class="lbl" id="report-reporter-label" for="report-reporter"></label>
     <select id="report-reporter">
@@ -230,7 +235,7 @@
   </div>
 </div>
 
-<script src="./i18n.js?v=20261201-1"></script>
+<script src="./i18n.js?v=20261202-1"></script>
 <script src="./facility-context.js?v=20261126-2"></script>
 <script src="./keyless-mode.js?v=20261126-1"></script>
 <script src="./ai-failure.js?v=20261126-1"></script>
@@ -241,6 +246,6 @@
 <script src="./qr-scanner.js?v=20261126-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
 <script src="./lottie-status.js?v=20261129-1"></script>
-<script type="module" src="./main.js?v=20261201-28"></script>
+<script type="module" src="./main.js?v=20261202-1"></script>
 </body>
 </html>

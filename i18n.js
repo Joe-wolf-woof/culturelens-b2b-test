@@ -233,11 +233,12 @@
       ja: '最終確認日',
     },
     /* 出典バッジ（2-6） */
+    /* 出典バッジ（R24、V9）: 写真カードの店舗確認バッジ（photo_badge_verified）と同じ言い方にそろえる */
     badge_supervised: {
-      en: '✓ Verified by the shop / facility',
-      zh: '✓ 已由店铺・设施审核',
-      ko: '✓ 매장・시설 감수 완료',
-      ja: '✓ 店舗・施設監修済み',
+      en: '✓ Verified by the shop',
+      zh: '✓ 店铺已确认',
+      ko: '✓ 가게 확인 완료',
+      ja: '✓ 店舗が確認済み',
     },
     badge_registered: {
       en: 'Registered content',
@@ -530,17 +531,56 @@
       ko: '문화 배경 태그',
       ja: '文化背景タグ',
     },
+    /* 見出しの絵文字は外す（R24、V3）。文化タグパネルの見出しにも使う */
     demo_compare_gap: {
-      en: '🧳 Cultural gap',
-      zh: '🧳 文化差异',
-      ko: '🧳 문화적 차이',
-      ja: '🧳 異なる文化とのギャップ',
+      en: 'Cultural gap',
+      zh: '文化差异',
+      ko: '문화적 차이',
+      ja: '異なる文化とのギャップ',
     },
     demo_compare_hook: {
-      en: '🗺️ Curiosity hook',
-      zh: '🗺️ 激发好奇心的一点',
-      ko: '🗺️ 호기심을 끄는 한마디',
-      ja: '🗺️ もっと知りたくなる好奇心フック',
+      en: 'Curiosity hook',
+      zh: '激发好奇心的一点',
+      ko: '호기심을 끄는 한마디',
+      ja: 'もっと知りたくなる好奇心フック',
+    },
+    /* EN・日本語 見比べ（R28。以前は日本語固定）。行見出しの拡張翻訳・ギャップ・フックは demo_compare_* を使う */
+    compare_open: {
+      en: '🔍 Compare in English and Japanese',
+      zh: '🔍 英文・日文对照',
+      ko: '🔍 영어・일본어로 비교하기',
+      ja: '🔍 EN・日本語で見比べる',
+    },
+    compare_title: {
+      en: 'English and Japanese side by side',
+      zh: '英文・日文对照',
+      ko: '영어・일본어 비교',
+      ja: 'EN・日本語 見比べ',
+    },
+    compare_literal: {
+      en: 'Literal translation',
+      zh: '直译',
+      ko: '직역',
+      ja: '直訳',
+    },
+    compare_tag: {
+      en: 'Tag',
+      zh: '标签',
+      ko: '태그',
+      ja: 'タグ',
+    },
+    compare_empty: {
+      en: 'No results yet.',
+      zh: '还没有结果。',
+      ko: '아직 결과가 없습니다.',
+      ja: 'まだ結果がありません。',
+    },
+    /* 文化タグパネルの空状態（R24、V3。以前は日本語固定） */
+    tags_empty: {
+      en: 'No tags yet. Point the camera at a scene and run the extended translation.',
+      zh: '还没有标签。请将摄像头对准景物，然后进行扩展翻译。',
+      ko: '아직 태그가 없습니다. 카메라를 풍경에 비추고 확장 번역을 실행하세요.',
+      ja: 'まだタグがありません。景色に向けて「拡張翻訳する」を押してください。',
     },
     demo_compare_why: {
       en: 'Why it matters',
