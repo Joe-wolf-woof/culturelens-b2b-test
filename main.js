@@ -906,24 +906,24 @@ function renderDishCard(spot, defLang) {
   const pr = (spot && spot.practical) || {};
   const price = $('dish-price');
   price.innerHTML = '';
+  // D23（DESIGN.md 0.4）: 価格は数字だけ。税込は注記の行に回す（括弧は外す）
   if (pr.price && typeof pr.price.amount === 'number') {
     price.textContent = '¥' + pr.price.amount.toLocaleString('ja-JP');
-    if (pr.price.tax_included) {
-      const s = document.createElement('small');
-      s.textContent = ' ' + tr('tax_included');
-      price.appendChild(s);
-    }
   }
   const notes = [];
   if (tg.gloss) notes.push(tg.gloss);
+  if (pr.price && typeof pr.price.amount === 'number' && pr.price.tax_included) {
+    notes.push(tr('tax_included').replace(/^[(（]\s*/, '').replace(/\s*[)）]$/, ''));
+  }
   const notePick = I18n && pr.price ? I18n.pickContent(pr.price.note, resultLang, null) : null;
   if (notePick) notes.push(notePick.block);
   const portionPick = I18n ? I18n.pickContent(pr.portion_note, resultLang, null) : null;
   if (portionPick) notes.push(portionPick.block);
   $('dish-note').innerHTML = notes.map((t) => '<span>' + escapeHtml(t) + '</span>').join('');
+  // アレルゲン・嗜好対応のチップは D23 のアレルゲンタイルへ（ラベルはタイルの見出し）
   const tags = [];
-  if (Array.isArray(pr.allergens) && pr.allergens.length) {
-    tags.push('<span>' + escapeHtml(tr('allergens_label')) + '</span>');
+  const hasAllergens = Array.isArray(pr.allergens) && pr.allergens.length > 0;
+  if (hasAllergens) {
     pr.allergens.forEach((code) => tags.push('<span class="chip-allergen">' + escapeHtml(I18n ? I18n.allergenLabel(code, resultLang) : code) + '</span>'));
   }
   if (pr.dietary) {
@@ -932,6 +932,8 @@ function renderDishCard(spot, defLang) {
     if (pr.dietary.halal && pr.dietary.halal !== 'not_available') tags.push('<span class="chip-dietary">' + escapeHtml(tr('dietary_halal') + ': ' + pr.dietary.halal) + '</span>');
   }
   $('dish-tags').innerHTML = tags.join('');
+  $('allergen-label').textContent = tr(hasAllergens ? 'allergens_label' : 'dietary_label');
+  $('allergen-card').classList.toggle('hidden', !tags.length);
   card.classList.remove('hidden');
 }
 function displaySpot(spot, pack, route) {
@@ -1026,6 +1028,14 @@ const PHOTO_CAPTION_KEYS = {
   none: 'photo_caption_none', starting: 'photo_caption_starting', denied: 'photo_caption_denied',
   failed: 'photo_caption_failed', camera: 'photo_caption_camera', photo: 'photo_caption_shop',
 };
+// 状態チップの「注意」（D23、DESIGN.md 0.4、2026-12-02 JOE 決定）: 登録写真の表示中は、その言語の登録が準備中・
+// プレビューの注意のときだけチップを写真の左下に出す。チップの文はあちこちで書き換わるため、文で判定して印を付ける
+function markStatusNotice() {
+  const chip = $('status-chip');
+  const notices = [tr('status_fallback_lang'), tr('status_preview')];
+  chip.toggleAttribute('data-notice', notices.includes(chip.textContent));
+}
+new MutationObserver(markStatusNotice).observe($('status-chip'), { childList: true, characterData: true, subtree: true });
 function renderPhotoCard() {
   const card = $('photo-card');
   if (!card) return;
@@ -1043,6 +1053,11 @@ function renderPhotoCard() {
   const verified = !!(currentSpot && currentSpot.supervision && currentSpot.supervision.supervised);
   $('photo-badge').textContent = verified ? tr('photo_badge_verified') : '';
   $('photo-badge').classList.toggle('hidden', !verified);
+  // D23（DESIGN.md 0.4）: 登録写真の表示中は、確認済みバッジを写真の左上の pill に（✓ は濃い金）
+  const pv = $('photo-verified');
+  const showPv = verified && state === 'photo';
+  pv.innerHTML = showPv ? '<span aria-hidden="true">✓</span>' + escapeHtml(tr('photo_badge_verified').replace(/^✓\s*/, '')) : '';
+  pv.classList.toggle('hidden', !showPv);
   $('btn-photo-cta').textContent = '📷 ' + tr('photo_cta_camera');
   $('btn-photo-cta').classList.remove('hidden');
   $('btn-toggle-result').setAttribute('aria-label', tr('photo_toggle_label'));
@@ -1073,6 +1088,13 @@ function renderFacilityInfo(pack) {
   if (name.ja && namePick && namePick.lang !== 'ja') sub.push(dispName.name);
   if (dispName.gloss) sub.push(dispName.gloss);
   $('facility-sub').innerHTML = sub.map((t) => '<span>' + escapeHtml(t) + '</span>').join('');
+  // D23（DESIGN.md 0.4、スポット表示中だけ CSS で出す）: ラベル → 表示言語の店名 → 日本語名と括弧の説明
+  $('facility-label').textContent = tr('sv_facility_label');
+  $('facility-sv-title').textContent = dispName.name;
+  const svSub = [];
+  if (name.ja && namePick && namePick.lang !== 'ja') svSub.push('<span lang="ja">' + escapeHtml(stripTrailingParen(name.ja).name) + '</span>');
+  if (dispName.gloss) svSub.push('<span>' + escapeHtml(dispName.gloss) + '</span>');
+  $('facility-sv-sub').innerHTML = svSub.join('');
   const rows = [];
   const areaKey = fac.area ? 'area_' + fac.area : null;
   if (areaKey && I18n && I18n.STRINGS[areaKey]) rows.push([tr('facility_area_label'), escapeHtml(tr(areaKey))]);
@@ -1157,6 +1179,7 @@ function showFacilityPanel(pack, opts) {
   setFacilityLoadState('ready');
   renderFacilityInfo(pack);
   $('spot-list-title').textContent = tr('spot_list_title');
+  $('spot-list-label').textContent = tr('sv_menu_label');
   const box = $('facility-spots');
   box.innerHTML = '';
   const defLang = (pack.facility && pack.facility.default_lang) || null;
@@ -1431,6 +1454,9 @@ function renderTexts() {
   const ext = pick(r.extended_translation, r.extended_translation_ja) || '';
   $('spot-extended').textContent = ext;
   $('spot-extended').classList.toggle('hidden', !ext);
+  // D23（DESIGN.md 0.4）: 拡張翻訳文はアレルゲンの直後の金の線つきの塊。ラベルは表示言語
+  $('spot-extended-label').textContent = tr('sv_ext_label');
+  $('spot-extended-wrap').classList.toggle('hidden', !ext);
   renderTagsPanelTexts();
   const cards = $('tag-cards');
   cards.innerHTML = '';

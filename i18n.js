@@ -544,6 +544,25 @@
       ko: '호기심을 끄는 한마디',
       ja: 'もっと知りたくなる好奇心フック',
     },
+    /* スポット表示画面 D23 のタイルのラベル（DESIGN.md 0.4、2026-12-02） */
+    sv_ext_label: {
+      en: 'Dish background',
+      zh: '菜品背景',
+      ko: '요리 배경',
+      ja: '料理の背景',
+    },
+    sv_facility_label: {
+      en: 'Facility',
+      zh: '店铺信息',
+      ko: '시설',
+      ja: '施設',
+    },
+    sv_menu_label: {
+      en: 'Menu',
+      zh: '菜单',
+      ko: '메뉴',
+      ja: 'メニュー',
+    },
     /* EN・日本語 見比べ（R28。以前は日本語固定）。行見出しの拡張翻訳・ギャップ・フックは demo_compare_* を使う */
     compare_open: {
       en: '🔍 Compare in English and Japanese',
