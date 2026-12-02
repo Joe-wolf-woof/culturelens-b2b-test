@@ -233,12 +233,12 @@
       ja: '最終確認日',
     },
     /* 出典バッジ（2-6） */
-    /* 出典バッジ（R24、V9）: 写真カードの店舗確認バッジ（photo_badge_verified）と同じ言い方にそろえる */
+    /* 出典バッジ（R24、V9）: 写真カードの店舗確認バッジ（photo_badge_verified）と同じ言い方にそろえる。✓ は文に含めず、ピクトグラム（DESIGN.md 4.2）を前に置く */
     badge_supervised: {
-      en: '✓ Verified by the shop',
-      zh: '✓ 店铺已确认',
-      ko: '✓ 가게 확인 완료',
-      ja: '✓ 店舗が確認済み',
+      en: 'Verified by the shop',
+      zh: '店铺已确认',
+      ko: '가게 확인 완료',
+      ja: '店舗が確認済み',
     },
     badge_registered: {
       en: 'Registered content',
@@ -259,10 +259,10 @@
       ja: 'デモデータ',
     },
     badge_preview: {
-      en: '👀 Preview (not published)',
-      zh: '👀 预览（未公开）',
-      ko: '👀 미리보기(미공개)',
-      ja: '👀 プレビュー（未公開）',
+      en: 'Preview (not published)',
+      zh: '预览（未公开）',
+      ko: '미리보기(미공개)',
+      ja: 'プレビュー（未公開）',
     },
     /* ステータス表示 */
     status_registered: {
@@ -401,10 +401,10 @@
       ja: 'カメラで料理を写す',
     },
     photo_badge_verified: {
-      en: '✓ Verified by the shop',
-      zh: '✓ 店铺已确认',
-      ko: '✓ 가게 확인 완료',
-      ja: '✓ 店舗が確認済み',
+      en: 'Verified by the shop',
+      zh: '店铺已确认',
+      ko: '가게 확인 완료',
+      ja: '店舗が確認済み',
     },
     photo_toggle_label: {
       en: 'Show or hide the translation',
@@ -490,10 +490,10 @@
     },
     /* 比較ビュー（5-4、デモ用：直訳だけ vs 拡張翻訳） */
     demo_compare_open: {
-      en: '🆚 Compare literal vs extended (demo)',
-      zh: '🆚 对比直译与扩展翻译（演示）',
-      ko: '🆚 직역과 확장 번역 비교 (데모)',
-      ja: '🆚 直訳と拡張翻訳を見比べる（デモ用）',
+      en: 'Compare literal vs extended (demo)',
+      zh: '对比直译与扩展翻译（演示）',
+      ko: '직역과 확장 번역 비교 (데모)',
+      ja: '直訳と拡張翻訳を見比べる（デモ用）',
     },
     demo_compare_title: {
       en: 'Literal translation vs Extended translation',
@@ -502,10 +502,10 @@
       ja: '直訳と拡張翻訳の比較',
     },
     demo_compare_banner: {
-      en: '🧪 Demo comparison view — regular visitors never see this screen.',
-      zh: '🧪 演示用对比显示——普通访客不会看到此画面。',
-      ko: '🧪 데모용 비교 표시 — 일반 방문자에게는 보이지 않는 화면입니다.',
-      ja: '🧪 デモ用比較表示 ― 通常の来訪者には表示されない画面です',
+      en: 'Demo comparison view — regular visitors never see this screen.',
+      zh: '演示用对比显示——普通访客不会看到此画面。',
+      ko: '데모용 비교 표시 — 일반 방문자에게는 보이지 않는 화면입니다.',
+      ja: 'デモ用比較表示 ― 通常の来訪者には表示されない画面です',
     },
     demo_compare_literal: {
       en: 'Literal translation only',
@@ -565,10 +565,10 @@
     },
     /* EN・日本語 見比べ（R28。以前は日本語固定）。行見出しの拡張翻訳・ギャップ・フックは demo_compare_* を使う */
     compare_open: {
-      en: '🔍 Compare in English and Japanese',
-      zh: '🔍 英文・日文对照',
-      ko: '🔍 영어・일본어로 비교하기',
-      ja: '🔍 EN・日本語で見比べる',
+      en: 'Compare in English and Japanese',
+      zh: '英文・日文对照',
+      ko: '영어・일본어로 비교하기',
+      ja: 'EN・日本語で見比べる',
     },
     compare_title: {
       en: 'English and Japanese side by side',
@@ -615,10 +615,10 @@
     },
     /* 誤り報告（2-15、F-31） */
     report_open: {
-      en: '⚠ Report an error in this content',
-      zh: '⚠ 报告内容错误',
-      ko: '⚠ 내용 오류 신고',
-      ja: '⚠ 内容の誤りを報告',
+      en: 'Report an error in this content',
+      zh: '报告内容错误',
+      ko: '내용 오류 신고',
+      ja: '内容の誤りを報告',
     },
     report_title: {
       en: 'Report an error',
