@@ -4,14 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>拡張翻訳 - CultureLens（MVP）</title>
-<link rel="stylesheet" href="css/style.css?v=20261202-1">
+<!-- スポット表示画面 D23 の書体（DESIGN.md 0.3）: Noto Serif JP（500・600）＋ Noto Sans JP（400・500・600） -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Noto+Serif+JP:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/style.css?v=20261202-2">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
 </head>
 <body>
 <header class="topbar">
-  <div class="title" lang="ja">拡張翻訳 - CultureLens <span class="badge">MVP 実験機</span></div>
+  <!-- 題字は全画面共通で「CultureLens」。MVP バッジは隠す（2026-12-02 JOE 決定、DESIGN.md 4） -->
+  <div class="title">CultureLens <span class="badge" lang="ja">MVP 実験機</span></div>
   <button id="btn-settings" class="ghost" lang="ja">⚙ 設定</button>
 </header>
 
@@ -21,6 +26,8 @@
 <section id="stage">
   <!-- impeccable-disable-next-line broken-image -- src は登録写真があるときだけ JS が入れ、それまでは CSS で非表示（検品 2026-12-01 で誤検出と判定） -->
   <img id="spot-photo" alt="">
+  <!-- 確認済みバッジ（D23、DESIGN.md 0.4）: 登録写真の表示中だけ写真の左上に出す -->
+  <div id="photo-verified" class="hidden"></div>
   <button id="btn-photo-cta" class="hidden"></button>
   <video id="camera" autoplay playsinline muted></video>
   <!-- impeccable-disable-next-line broken-image -- src は写真を選んだときに JS が入れ、それまでは hidden（誤検出） -->
@@ -58,7 +65,18 @@
   <div id="dish-orig" class="dish-orig" lang="ja"></div>
   <div class="dish-row"><h2 id="dish-name"></h2><div id="dish-price" class="dish-price"></div></div>
   <div id="dish-note" class="dish-note"></div>
+</section>
+
+<!-- アレルゲンタイル（D23、DESIGN.md 0.4）: スポット表示中だけ。アレルゲン・嗜好対応のチップ -->
+<section id="allergen-card" class="hidden">
+  <h2 id="allergen-label" class="sv-label"></h2>
   <div id="dish-tags" class="dish-tags"></div>
+</section>
+
+<!-- 拡張翻訳文（D23、DESIGN.md 0.4・0.5）: スポット表示中はアレルゲンの直後、金の線つきで地の上に置く -->
+<section id="spot-extended-wrap" class="hidden">
+  <h2 id="spot-extended-label" class="sv-label"></h2>
+  <p id="spot-extended" class="hidden"></p>
 </section>
 
 <!-- 施設モード（E-22/E-23）: 施設パックが適用されたときに施設名とスポット一覧を出す -->
@@ -66,6 +84,10 @@
   <!-- 読込・エラー（D6）: パックの取得中と失敗時だけ出す。失敗時は再読み込みボタンを添える -->
   <p id="facility-state" class="facility-state"></p>
   <button id="btn-facility-retry"></button>
+  <!-- D23（スポット表示中）: ラベル「施設」→ 表示言語の店名 → 日本語名。通常画面は従来の h2＋facility-sub -->
+  <div id="facility-label" class="sv-label"></div>
+  <div id="facility-sv-title"></div>
+  <div id="facility-sv-sub"></div>
   <h2 id="facility-name" lang="ja"></h2>
   <div id="facility-sub" class="facility-sub"></div>
   <dl id="facility-fields" class="facility-fields"></dl>
@@ -73,6 +95,8 @@
 
 <!-- スポットリスト（UI刷新 2026-12、DESIGN.md 5.1）: 別の品目への切替ナビ。施設パネルと同時に出す -->
 <section id="spot-list" class="hidden">
+  <!-- D23（スポット表示中）はラベル「メニュー」。通常画面は従来の見出し「メニューから選ぶ」 -->
+  <div id="spot-list-label" class="sv-label"></div>
   <h2 id="spot-list-title" class="spot-list-title"></h2>
   <div id="facility-spots"></div>
   <!-- 空（D6）: 公開スポットが1件も無いとき -->
@@ -127,8 +151,6 @@
   <div id="source-badge" class="hidden"></div>
   <!-- プレビュー表示（4-3）: 事業者の公開前確認で draft を表示したときだけ出す -->
   <div id="preview-badge" class="hidden"></div>
-  <!-- スポット表示中（body.spot-view）は写真カードに字幕が収まらないため、拡張翻訳文をここに出す（DESIGN.md 5.1） -->
-  <p id="spot-extended" class="hidden"></p>
   <div id="tags-empty" class="muted"></div>
   <div id="tag-cards"></div>
   <div id="gap-box" class="hidden">
@@ -235,7 +257,7 @@
   </div>
 </div>
 
-<script src="./i18n.js?v=20261202-1"></script>
+<script src="./i18n.js?v=20261202-2"></script>
 <script src="./facility-context.js?v=20261126-2"></script>
 <script src="./keyless-mode.js?v=20261126-1"></script>
 <script src="./ai-failure.js?v=20261126-1"></script>
@@ -246,6 +268,6 @@
 <script src="./qr-scanner.js?v=20261126-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
 <script src="./lottie-status.js?v=20261129-1"></script>
-<script type="module" src="./main.js?v=20261202-1"></script>
+<script type="module" src="./main.js?v=20261202-2"></script>
 </body>
 </html>

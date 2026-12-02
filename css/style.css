@@ -32,11 +32,36 @@
   --dur-menu: 200ms;
   --dur-swap: 220ms;
   --dur-color: 200ms;
+  /* スポット表示画面 D23（DESIGN.md 0 章、2026-12-02 JOE 確定）。従来のトークンと名前がぶつかるため sv- を付けて共存させる */
+  --c-sv-bg: #f9f8f6;          /* Warm Linen */
+  --c-sv-surface: #ffffff;     /* Tile White */
+  --c-sv-subtle: #f4f2ee;      /* Tile Subtle */
+  --c-sv-border: #e8e5df;      /* Tile Line */
+  --c-sv-ink: #1e1e1e;         /* Ink */
+  --c-sv-ink-2: #4a4641;       /* Body */
+  --c-sv-muted: #6e6a63;       /* Muted */
+  --c-sv-gold: #d4af37;        /* Hospitality Gold（線・点だけ） */
+  --c-sv-gold-ink: #7a6114;    /* Gold Ink（金の文字と印） */
+  --c-sv-gold-tint: #fbf6e6;   /* Gold Tint（選択中の行の面） */
+  --c-sv-on-photo: #ffffff;
+  --c-sv-camera-overlay: rgba(30,30,30,.62);
+  --shadow-sv-tile: 0 2px 10px -2px rgba(40,30,20,.05), 0 1px 3px rgba(40,30,20,.04);
+  --sv-r-tile: 16px; --sv-r-part: 8px; --sv-r-pill: 999px;
+  --sv-gutter: 16px; --sv-tile-gap: 12px; --sv-tile: 16px; --sv-half: 8px; --sv-chip-x: 12px; --sv-chip-y: 4px; --sv-gold-band: 3px;
+  --font-sv-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, sans-serif;
+  --font-sv-serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif;
 }
+/* D23 の書体は表示言語の字形に合わせる（日本語の原名 lang="ja" は JP のまま） */
+:lang(zh) { --font-sv-sans: var(--font-zh); --font-sv-serif: "Noto Serif SC", "Songti SC", "STSong", serif; }
+:lang(ko) { --font-sv-sans: var(--font-ko); --font-sv-serif: "Noto Serif KR", "AppleMyungjo", "Batang", serif; }
+:lang(ja) { --font-sv-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, sans-serif; --font-sv-serif: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", YuMincho, serif; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: var(--font-ja); background: var(--c-bg); color: var(--c-ink); padding-bottom: 32px; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--c-card); border-bottom: 1px solid var(--c-border); position: sticky; top: 0; z-index: 20; }
-.title { font-weight: 700; font-size: 15px; }
+/* トップバー（全画面共通、2026-12-02 JOE 決定、DESIGN.md 4）: 題字「CultureLens」、面はその画面の地の色、MVP バッジは隠す */
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--c-bg); border-bottom: 1px solid var(--c-border); position: sticky; top: 0; z-index: 20; }
+.title { font-family: var(--font-sv-sans); font-weight: 600; font-size: 15px; }
+.topbar .badge { display: none; }
+body.spot-view .topbar { background: var(--c-sv-bg); border-bottom-color: var(--c-sv-border); }
 .badge { background: var(--c-gold); color: var(--c-ink); font-size: 12px; padding: 2px 7px; border-radius: 9px; vertical-align: middle; }
 /* 既定（en・ja）は日本語の字形。zh / ko の表示中と、その言語の要素だけ切り替える */
 :lang(ja) { font-family: var(--font-ja); }
@@ -266,3 +291,71 @@ button:active:not(:disabled) { transform: scale(0.97); }
 /* キーボード操作のフォーカス表示（検品 2026-12-01）: 既定の細い輪は暗い浮遊部品の上で見えにくいため、
    Action Blue 2px を外側 2px に統一する。マウス・タッチでは出さない（:focus-visible） */
 :focus-visible { outline: 2px solid var(--c-blue); outline-offset: 2px; }
+
+/* ===== スポット表示画面 D23（DESIGN.md 0 章、2026-12-02）。body.spot-view の間だけ、D23 の対象（写真・品名価格・アレルゲン・
+   拡張翻訳文・施設・スポットリスト）に効かせる。対象外の部品（文化タグパネル・操作パネル・モーダル・通常画面）は従来どおり ===== */
+#photo-verified, #allergen-card, #spot-extended-wrap, #facility-label, #facility-sv-title, #facility-sv-sub, #spot-list-label { display: none; }
+body.spot-view { background: var(--c-sv-bg); }
+.sv-label { font-family: var(--font-sv-sans); font-size: 12px; font-weight: 600; letter-spacing: .04em; line-height: 1.5; color: var(--c-sv-muted); margin: 0 0 var(--sv-half); }
+/* 写真タイル */
+body.spot-view #photo-card { margin: var(--sv-gutter) var(--sv-gutter) var(--sv-tile-gap); background: var(--c-sv-surface); border-radius: var(--sv-r-tile); box-shadow: var(--shadow-sv-tile); }
+body.spot-view #stage, body.spot-view #camera, body.spot-view #photo, body.spot-view #gl, body.spot-view #spot-photo { border-radius: var(--sv-r-tile) var(--sv-r-tile) 0 0; }
+body.spot-view #photo-card[data-state="photo"] #stage, body.spot-view #photo-card[data-state="photo"] #spot-photo { border-radius: var(--sv-r-tile); }
+body.spot-view #photo-card[data-state="photo"] #photo-caption { display: none; }
+body.spot-view #photo-card[data-state="photo"] #photo-verified:not(.hidden) { display: inline-flex; align-items: center; position: absolute; z-index: 6; top: var(--sv-tile-gap); left: var(--sv-tile-gap); background: var(--c-sv-surface); color: var(--c-sv-ink); border-radius: var(--sv-r-pill); padding: var(--sv-chip-y) var(--sv-chip-x); font-family: var(--font-sv-sans); font-size: 14px; font-weight: 500; line-height: 1.5; }
+#photo-verified span { color: var(--c-sv-gold-ink); font-weight: 700; margin-right: var(--sv-half); }
+/* 状態チップ：登録写真の表示中は注意（言語の準備中・プレビュー）のときだけ、写真の左下に */
+body.spot-view #photo-card[data-state="photo"] #status-chip:not([data-notice]) { display: none; }
+body.spot-view #photo-card[data-state="photo"] #status-chip[data-notice] { top: auto; bottom: var(--sv-tile-gap); left: var(--sv-tile-gap); max-width: calc(100% - 2 * var(--sv-tile-gap)); background: var(--c-sv-camera-overlay); border-radius: var(--sv-r-part); font-family: var(--font-sv-sans); }
+/* 浮遊ボタン：右上に 💬 → 言語の順、暗い半透明の pill（言語ボタンは幅を固定して 💬 の位置を決める） */
+body.spot-view #btn-toggle-result, body.spot-view #btn-lang { top: var(--sv-tile-gap); background: var(--c-sv-camera-overlay); border-color: transparent; border-radius: var(--sv-r-pill); font-family: var(--font-sv-sans); font-size: 14px; }
+body.spot-view #btn-lang { right: var(--sv-tile-gap); width: 64px; padding: 0; }
+body.spot-view #btn-toggle-result { right: calc(var(--sv-tile-gap) * 2 + 64px); }
+body.spot-view #lang-menu { top: 50px; right: var(--sv-tile-gap); }
+/* 品名価格タイル */
+body.spot-view #dish-card { margin: 0 var(--sv-gutter) var(--sv-tile-gap); padding: var(--sv-tile); background: var(--c-sv-surface); border: none; border-top: var(--sv-gold-band) solid var(--c-sv-gold); border-radius: var(--sv-r-tile); box-shadow: var(--shadow-sv-tile); }
+body.spot-view #dish-card .dish-orig { font-family: var(--font-sv-serif); font-size: 13px; font-weight: 500; color: var(--c-sv-muted); }
+body.spot-view #dish-card h2, body.spot-view #dish-card .dish-price { font-family: var(--font-sv-serif); font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--c-sv-ink); }
+body.spot-view #dish-card .dish-note { display: flex; flex-wrap: wrap; column-gap: var(--sv-tile-gap); font-family: var(--font-sv-sans); font-size: 12px; line-height: 1.5; color: var(--c-sv-muted); border-top: 1px solid var(--c-sv-border); margin-top: var(--sv-half); padding-top: var(--sv-half); }
+body.spot-view #dish-card .dish-note:empty { display: none; }
+body.spot-view #dish-card .dish-note span { white-space: nowrap; }
+body.spot-view #dish-card .dish-note span + span { margin-left: 0; }
+/* アレルゲンタイル */
+body.spot-view #allergen-card:not(.hidden) { display: block; margin: 0 var(--sv-gutter) var(--sv-tile-gap); padding: var(--sv-tile); background: var(--c-sv-surface); border-radius: var(--sv-r-tile); box-shadow: var(--shadow-sv-tile); }
+body.spot-view #allergen-card .dish-tags { margin: 0; padding: 0; border: none; gap: var(--sv-half); }
+body.spot-view #allergen-card .chip-allergen, body.spot-view #allergen-card .chip-dietary { background: var(--c-sv-subtle); color: var(--c-sv-ink); border: 1px solid var(--c-sv-border); border-radius: var(--sv-r-part); padding: var(--sv-chip-y) var(--sv-chip-x); font-family: var(--font-sv-sans); font-size: 14px; font-weight: 500; line-height: 1.5; }
+/* 拡張翻訳文（タイルの外、左に金の線） */
+body.spot-view #spot-extended-wrap:not(.hidden) { display: block; margin: calc(var(--sv-tile-gap) + var(--sv-half)) var(--sv-gutter); padding-left: var(--sv-tile); border-left: var(--sv-gold-band) solid var(--c-sv-gold); }
+body.spot-view #spot-extended { font-family: var(--font-sv-sans); font-size: 16px; line-height: 1.75; color: var(--c-sv-ink-2); margin: 0; }
+/* 施設タイル */
+body.spot-view #facility-panel { margin: 0 var(--sv-gutter) var(--sv-tile-gap); padding: var(--sv-tile); background: var(--c-sv-surface); border: none; border-radius: var(--sv-r-tile); box-shadow: var(--shadow-sv-tile); }
+body.spot-view #facility-panel[data-state="ready"] #facility-label, body.spot-view #facility-panel[data-state="ready"] #facility-sv-title, body.spot-view #facility-panel[data-state="ready"] #facility-sv-sub { display: block; }
+body.spot-view #facility-panel h2#facility-name, body.spot-view #facility-panel .facility-sub { display: none; }
+#facility-sv-title { font-family: var(--font-sv-serif); font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--c-sv-ink); }
+#facility-sv-sub { font-family: var(--font-sv-serif); font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--c-sv-muted); }
+#facility-sv-sub:empty { display: none !important; }
+#facility-sv-sub span + span { margin-left: var(--sv-tile-gap); }
+body.spot-view .facility-fields { margin-top: var(--sv-tile-gap); border-top: 1px solid var(--c-sv-border); }
+body.spot-view .facility-fields > div { justify-content: space-between; align-items: baseline; gap: var(--sv-tile-gap); padding: var(--sv-half) 0; border-bottom: 1px solid var(--c-sv-border); }
+body.spot-view .facility-fields > div:last-child { border-bottom: none; padding-bottom: 0; }
+body.spot-view .facility-fields dt { width: auto; font-family: var(--font-sv-sans); font-size: 12px; font-weight: 500; color: var(--c-sv-muted); }
+body.spot-view .facility-fields dd { flex: none; text-align: right; font-family: var(--font-sv-sans); font-size: 15px; font-weight: 500; color: var(--c-sv-ink); }
+body.spot-view .facility-fields dd span + span { margin-left: 0; }
+body.spot-view .facility-fields dd span + span::before { content: " · "; }
+/* スポットリストのタイル */
+body.spot-view #spot-list { margin: 0 var(--sv-gutter) var(--sv-tile-gap); padding: var(--sv-tile); background: var(--c-sv-surface); border-radius: var(--sv-r-tile); box-shadow: var(--shadow-sv-tile); }
+body.spot-view #spot-list-label { display: block; }
+body.spot-view #spot-list-title { display: none; }
+body.spot-view #facility-spots { gap: var(--sv-half); }
+body.spot-view .spot-row { background: transparent; border: 1px solid transparent; border-radius: var(--sv-r-part); padding: var(--sv-half); gap: var(--sv-tile-gap); }
+body.spot-view .spot-row[aria-current="true"] { border-color: var(--c-sv-gold); background: var(--c-sv-gold-tint); }
+body.spot-view .spot-thumb { border: none; border-radius: var(--sv-r-part); background: var(--c-sv-subtle); font-family: var(--font-sv-serif); font-size: 20px; font-weight: 500; color: var(--c-sv-muted); }
+body.spot-view .spot-name, body.spot-view .spot-price { font-family: var(--font-sv-serif); font-size: 16px; font-weight: 600; color: var(--c-sv-ink); }
+body.spot-view .spot-sub { font-family: var(--font-sv-serif); font-size: 13px; font-weight: 500; color: var(--c-sv-muted); }
+body.spot-view .spot-sub span:not([lang="ja"]) { display: none; } /* 品名の括弧の説明はリストでは出さない（品名価格タイルにある） */
+body.spot-view .spot-current { font-family: var(--font-sv-sans); color: var(--c-sv-gold-ink); }
+
+/* 日本語の原名（lang="ja"）は従来の :lang(ja) でゴシックに戻るため、D23 の明朝を明示する（字形は :lang(ja) の JP） */
+body.spot-view #facility-sv-sub [lang="ja"], body.spot-view .spot-sub [lang="ja"] { font-family: var(--font-sv-serif); }
+/* トップバー（スポット表示中）: D23 のモックと同じ高さ 44px（設定ボタンの当たり判定 44px はそのまま） */
+body.spot-view .topbar { padding-top: 0; padding-bottom: 0; padding-left: var(--sv-gutter); min-height: 44px; }
